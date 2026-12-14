@@ -5,9 +5,20 @@ import { mailConfigured, resetEmailHtml, sendMail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
+// The reset link proves ownership of the account, so it must never be part of
+// the response: it goes to the account's inbox, or (local development only) to
+// the server terminal.
 export async function POST(req: NextRequest) {
   const { email } = await req.json();
   const cleanEmail = String(email ?? "").trim().toLowerCase();
+
+  const canMail = mailConfigured();
+  // Checked before the account lookup, so every email gets the same answer.
+  if (!canMail && process.env.NODE_ENV !== "development")
+    return NextResponse.json(
+      { error: "Password reset by email isn't available right now. Ask your admin to reset your password." },
+      { status: 503 }
+    );
 
   const user = await prisma.user.findUnique({ where: { email: cleanEmail } });
 
@@ -18,15 +29,15 @@ export async function POST(req: NextRequest) {
     const base = req.nextUrl.origin;
     const link = `${base}/reset-password?token=${encodeURIComponent(token)}`;
 
-    if (mailConfigured()) {
+    if (canMail) {
       try {
         await sendMail({ to: user.email, subject: "Reset your Excel Tech POS password", html: resetEmailHtml(user.name, link) });
       } catch (e) {
-        return NextResponse.json({ error: "Could not send the email. Check the SMTP settings." , detail: e instanceof Error ? e.message : "" }, { status: 500 });
+        console.error("Password reset email failed:", e);
+        return NextResponse.json({ error: "Could not send the email. Please try again later." }, { status: 500 });
       }
     } else {
-      // No mail provider yet — hand the link back so the admin isn't locked out.
-      return NextResponse.json({ ok: true, devLink: link, note: "Email is not configured yet — use this link." });
+      console.log(`Email is not configured. Password reset link for ${user.email}: ${link}`);
     }
   }
 

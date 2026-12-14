@@ -9,7 +9,6 @@ export default function ForgotPasswordPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [sent, setSent] = useState(false);
-  const [devLink, setDevLink] = useState("");
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,7 +19,6 @@ export default function ForgotPasswordPage() {
       });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error);
-      setDevLink(d.devLink || "");
       setSent(true);
     } catch (e) { setErr(e instanceof Error ? e.message : "Something went wrong."); }
     finally { setBusy(false); }
@@ -40,12 +38,6 @@ export default function ForgotPasswordPage() {
               <CheckCircle2 size={40} className="mx-auto text-teal" />
               <h1 className="mt-3 text-lg font-bold">Check your email</h1>
               <p className="mt-1 text-[13px] text-muted">If an account exists for <b>{email}</b>, we&apos;ve sent a link to reset your password. It expires in 1 hour.</p>
-              {devLink && (
-                <div className="mt-4 rounded-md bg-ambersoft px-3 py-2 text-left text-[12px] text-amber">
-                  Email isn&apos;t connected yet, so here&apos;s your reset link:
-                  <Link href={devLink.replace(/^https?:\/\/[^/]+/, "")} className="mt-1 block break-all font-semibold underline">Open reset page →</Link>
-                </div>
-              )}
               <Link href="/login" className="btn btn-ghost mt-5 w-full">Back to sign in</Link>
             </div>
           ) : (
