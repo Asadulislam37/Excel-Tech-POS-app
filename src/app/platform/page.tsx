@@ -21,8 +21,15 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "nume
 const ACTION_LABEL: Record<string, string> = {
   shop_created: "Shop created", shop_paused: "Shop paused", shop_resumed: "Shop resumed", shop_deleted: "Shop deleted",
   support_opened: "Support visit", signup_opened: "Sign-up opened", signup_closed: "Sign-up closed",
-  staff_added: "Staff added", staff_removed: "Staff removed", platform_owner_created: "Platform owner created",
+  owner_password_set: "Owner password set", staff_added: "Staff added", staff_removed: "Staff removed", platform_owner_created: "Platform owner created",
 };
+
+// A readable random password (no look-alike letters).
+function makePassword() {
+  const chars = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
+}
 
 async function call(url: string, method: string, body?: unknown) {
   const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -65,6 +72,8 @@ export default function PlatformPage() {
   // add-shop form
   const [form, setForm] = useState({ shopName: "", ownerName: "", ownerEmail: "", password: "" });
   const [staffForm, setStaffForm] = useState({ name: "", email: "", password: "" });
+  const [created, setCreated] = useState<{ name: string; slug: string; email: string; password: string } | null>(null);
+  const [copied, setCopied] = useState(false);
   const [brand, setBrand] = useState<{ name: string; tagline: string } | null>(null);
 
   if (!data) return <div className="p-8 text-[13px] text-muted">{err || "Loading…"}</div>;
@@ -94,6 +103,41 @@ export default function PlatformPage() {
 
       {err && <div className="rounded-md bg-redsoft px-3 py-2 text-[13px] font-semibold text-red">{err}</div>}
       {msg && <div className="rounded-md bg-tealsoft px-3 py-2 text-[13px] font-semibold text-tealdark">{msg}</div>}
+
+      {/* New shop: fill in, create, then copy the message and send it to the owner */}
+      <div className="card p-4">
+        <div className="text-[14px] font-bold">New shop</div>
+        <p className="mt-1 text-[12px] text-muted">Fill in the shop and its owner, press Create, then copy the message and send it. The owner can change the password after signing in.</p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <input className="input" placeholder="Shop name" value={form.shopName} onChange={(e) => setForm({ ...form, shopName: e.target.value })} />
+          <input className="input" placeholder="Owner's name" value={form.ownerName} onChange={(e) => setForm({ ...form, ownerName: e.target.value })} />
+          <input className="input" placeholder="Owner's email (used to sign in)" value={form.ownerEmail} onChange={(e) => setForm({ ...form, ownerEmail: e.target.value })} />
+          <div className="flex gap-2">
+            <input className="input flex-1" placeholder="First password (6+ characters)" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+            <button type="button" className="btn btn-ghost" onClick={() => setForm({ ...form, password: makePassword() })}>Make one</button>
+          </div>
+        </div>
+        <button className="btn btn-primary mt-3" disabled={!!busy}
+          onClick={() => run("add", async () => {
+            const d = await call("/api/platform/shops", "POST", form);
+            setCreated({ name: d.shop.name, slug: d.shop.slug, email: form.ownerEmail.trim().toLowerCase(), password: form.password });
+            setCopied(false);
+            setForm({ shopName: "", ownerName: "", ownerEmail: "", password: "" });
+          }, "Shop created.")}>
+          {busy === "add" ? <><Loader2 size={15} className="animate-spin" /> Creating (about 20 seconds)…</> : <><Plus size={15} /> Create shop</>}
+        </button>
+        {created && (() => {
+          const origin = typeof window !== "undefined" ? window.location.origin : "";
+          const text = `Your shop "${created.name}" is ready.\n\nSign in: ${origin}/login\nEmail: ${created.email}\nPassword: ${created.password}\n\nAfter you sign in, please change your password: click your name (top right) > Change password.\nYour online store: ${origin}/store/${created.slug}`;
+          return (
+            <div className="mt-4 rounded-lg border border-line bg-paper p-3">
+              <div className="text-[12px] font-semibold text-muted">Send this to the owner</div>
+              <pre className="mt-2 whitespace-pre-wrap text-[13px]">{text}</pre>
+              <button className="btn btn-ghost mt-2" onClick={async () => { await navigator.clipboard.writeText(text); setCopied(true); }}>{copied ? "Copied" : "Copy message"}</button>
+            </div>
+          );
+        })()}
+      </div>
 
       {/* Shops */}
       <div className="card overflow-x-auto p-0">
@@ -125,6 +169,12 @@ export default function PlatformPage() {
                         {busy === "support" + s.id ? <Loader2 size={14} className="animate-spin" /> : <UserCog size={14} />} Help
                       </button>
                     )}
+                    {!s.isDefault && (
+                      <button className="btn btn-ghost h-8" disabled={!!busy} title="Set a new password for the owner"
+                        onClick={() => { const p = window.prompt(`New password for the owner of ${s.name} (6+ characters):`); if (p) run("pw" + s.id, () => call("/api/platform/shops", "PATCH", { id: s.id, action: "password", password: p }), `New password set for ${s.ownerEmail}. Tell them.`); }}>
+                        Password
+                      </button>
+                    )}
                     {!s.isDefault && s.status === "ACTIVE" && (
                       <button className="btn btn-ghost h-8" disabled={!!busy} onClick={() => run("p" + s.id, () => call("/api/platform/shops", "PATCH", { id: s.id, action: "suspend" }), `${s.name} is paused.`)}>
                         <PauseCircle size={14} /> Pause
@@ -148,22 +198,7 @@ export default function PlatformPage() {
         </table>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        {/* Add a shop */}
-        <div className="card p-4">
-          <div className="text-[14px] font-bold">Add a shop</div>
-          <p className="mt-1 text-[12px] text-muted">Creates a private shop and its owner account. Tell the owner the email and first password, and ask them to change it.</p>
-          <div className="mt-3 space-y-2">
-            {([["shopName", "Shop name"], ["ownerName", "Owner's name"], ["ownerEmail", "Owner's email"], ["password", "First password (6+ characters)"]] as const).map(([k, label]) => (
-              <input key={k} className="input" placeholder={label} type={k === "password" ? "text" : "text"} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
-            ))}
-            <button className="btn btn-primary w-full" disabled={!!busy}
-              onClick={() => run("add", async () => { await call("/api/platform/shops", "POST", form); setForm({ shopName: "", ownerName: "", ownerEmail: "", password: "" }); }, "Shop created.")}>
-              {busy === "add" ? <><Loader2 size={15} className="animate-spin" /> Creating (a few seconds)…</> : <><Plus size={15} /> Create shop</>}
-            </button>
-          </div>
-        </div>
-
+      <div>
         {/* Settings */}
         <div className="card p-4">
           <div className="text-[14px] font-bold">Sign-up and name</div>

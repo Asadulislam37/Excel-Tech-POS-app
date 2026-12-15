@@ -44,6 +44,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [user, setUser] = useState<{ name: string; role: string; support?: string | null } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
+  const [pw, setPw] = useState({ current: "", next: "" });
+  const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pwBusy, setPwBusy] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   // Today's date is time/timezone dependent — rendering it during SSR (UTC on the
   // server) vs the browser (local time) can differ near midnight and cause a
@@ -68,6 +72,17 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     await fetch("/api/auth/logout", { method: "POST" });
     router.replace("/login");
     router.refresh();
+  };
+  const changePassword = async () => {
+    setPwBusy(true); setPwMsg(null);
+    try {
+      const res = await fetch("/api/auth/password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pw) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Could not change the password.");
+      setPw({ current: "", next: "" });
+      setPwMsg({ ok: true, text: "Password changed." });
+    } catch (e) { setPwMsg({ ok: false, text: e instanceof Error ? e.message : "Something went wrong." }); }
+    finally { setPwBusy(false); }
   };
   // Platform staff visiting a shop to help it: leave and go back to the platform panel.
   const exitSupport = async () => {
@@ -232,6 +247,11 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                       <div className="text-[13px] font-semibold">{user?.name ?? "—"}</div>
                       <div className="text-[11px] text-muted">{user?.role ?? ""}</div>
                     </div>
+                    {!user?.support && (
+                      <button className="mt-1 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-[13px] font-semibold text-body hover:bg-paper" onClick={() => { setMenuOpen(false); setPwMsg(null); setPwOpen(true); }}>
+                        Change password
+                      </button>
+                    )}
                     <button className="mt-1 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-[13px] font-semibold text-red hover:bg-redsoft" onClick={logout}>
                       <LogOut size={14} /> Log out
                     </button>
@@ -248,6 +268,22 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           </div>
         )}
         <main className="flex-1 p-4 lg:p-6">{children}</main>
+        {pwOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setPwOpen(false)}>
+            <div className="card w-full max-w-sm p-5" onClick={(e) => e.stopPropagation()}>
+              <div className="text-[15px] font-bold">Change your password</div>
+              <div className="mt-3 space-y-2">
+                <input className="input" type="password" placeholder="Current password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
+                <input className="input" type="password" placeholder="New password (6+ characters)" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+                {pwMsg && <div className={`rounded-md px-3 py-2 text-[12px] font-semibold ${pwMsg.ok ? "bg-tealsoft text-tealdark" : "bg-redsoft text-red"}`}>{pwMsg.text}</div>}
+                <div className="flex gap-2">
+                  <button className="btn btn-primary flex-1" disabled={pwBusy} onClick={changePassword}>{pwBusy ? "Saving…" : "Save"}</button>
+                  <button className="btn btn-ghost" onClick={() => setPwOpen(false)}>Close</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
