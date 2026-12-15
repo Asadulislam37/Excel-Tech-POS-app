@@ -4,14 +4,14 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
-import ShopLogo from "@/components/ShopLogo";
-import { useShopProfile } from "@/components/ShopProfileProvider";
+import AuthBrand, { useAuthInfo } from "@/components/AuthBrand";
 
 function ResetInner() {
-  const shop = useShopProfile();
+  const info = useAuthInfo();
   const router = useRouter();
   const params = useSearchParams();
   const token = params.get("token") ?? "";
+  const shopId = params.get("s") ?? "";
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [show, setShow] = useState(false);
@@ -25,7 +25,7 @@ function ResetInner() {
     setBusy(true);
     try {
       const res = await fetch("/api/auth/reset", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, password }),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, password, shop: shopId }),
       });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error);
@@ -38,10 +38,7 @@ function ResetInner() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-paper p-4">
       <div className="w-full max-w-sm">
-        <div className="mb-6 flex flex-col items-center gap-2">
-          <ShopLogo large />
-          <div className="text-center"><div className="text-lg font-bold">{shop.name} POS</div><div className="text-[12px] text-muted">{shop.profile.tagline}</div></div>
-        </div>
+        <AuthBrand info={info} />
         <div className="card p-6">
           <h1 className="text-lg font-bold">Set a new password</h1>
           <p className="mt-1 text-[13px] text-muted">Choose a new password for your account.</p>

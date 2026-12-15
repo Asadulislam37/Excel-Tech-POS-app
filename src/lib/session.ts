@@ -2,7 +2,8 @@
 // Web Crypto works in both the Node runtime (API routes) and the Edge
 // runtime (middleware), so this one module covers everything.
 
-export type SessionPayload = { uid: string; name: string; role: string; email: string };
+// tid = the shop this session belongs to. sup = the platform staff member, when this is a support visit.
+export type SessionPayload = { uid: string; name: string; role: string; email: string; tid?: string; sup?: string };
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -27,8 +28,8 @@ async function key() {
 
 const SESSION_DAYS = 30;
 
-export async function signSession(payload: SessionPayload): Promise<string> {
-  const body = { ...payload, exp: Date.now() + SESSION_DAYS * 86400_000 };
+export async function signSession(payload: SessionPayload, ttlSeconds = SESSION_DAYS * 86400): Promise<string> {
+  const body = { ...payload, exp: Date.now() + ttlSeconds * 1000 };
   const data = b64url(enc.encode(JSON.stringify(body)));
   const sig = await crypto.subtle.sign("HMAC", await key(), enc.encode(data));
   return `${data}.${b64url(sig)}`;
@@ -49,4 +50,8 @@ export async function verifySession(token: string | undefined): Promise<(Session
 }
 
 export const SESSION_COOKIE = "et_session";
+// Platform staff sign in separately from shops, with their own cookie.
+export const PLATFORM_COOKIE = "et_platform";
+export const PLATFORM_ROLE = "PLATFORM";
+export const SUPPORT_SESSION_SECONDS = 2 * 3600;
 export const sessionMaxAge = SESSION_DAYS * 86400;

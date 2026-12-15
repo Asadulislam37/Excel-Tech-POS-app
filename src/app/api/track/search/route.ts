@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logSearch } from "@/lib/search-log";
+import { publicShop } from "@/lib/platform/public";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export function OPTIONS() {
 }
 
 // POST { q, results? } — used by navigator.sendBeacon / fetch from the site.
-export async function POST(req: NextRequest) {
+async function postHandler(req: NextRequest) {
   const raw = await req.text();
   let q = "";
   let results = -1;
@@ -33,10 +34,14 @@ export async function POST(req: NextRequest) {
 }
 
 // GET ?q=…&results=… — handy for an <img> pixel or quick testing.
-export async function GET(req: NextRequest) {
+async function getHandler(req: NextRequest) {
   const q = req.nextUrl.searchParams.get("q") ?? "";
   const rp = req.nextUrl.searchParams.get("results");
   const results = rp != null && Number.isFinite(Number(rp)) ? Number(rp) : -1;
   if (q) await logSearch(q, results, "site");
   return new NextResponse(null, { status: 204, headers: CORS });
 }
+
+export const POST = publicShop(postHandler);
+
+export const GET = publicShop(getHandler);

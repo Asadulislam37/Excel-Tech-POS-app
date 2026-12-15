@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { currentUser } from "@/lib/auth";
 import { createOnlineOrder, OrderError, type CreateOnlineOrderInput } from "@/lib/online-order";
+import { currentUser } from "@/lib/auth";
+import { publicShop } from "@/lib/platform/public";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +22,7 @@ export async function GET() {
 // POST — public checkout: create a pending order.
 // Validation + DB-sourced pricing live in src/lib/online-order.ts so the web
 // checkout and the AI agent create orders through one shared implementation.
-export async function POST(req: NextRequest) {
+async function postHandler(req: NextRequest) {
   const body = (await req.json()) as CreateOnlineOrderInput;
   try {
     const order = await createOnlineOrder(body);
@@ -31,3 +33,5 @@ export async function POST(req: NextRequest) {
     throw e;
   }
 }
+
+export const POST = publicShop(postHandler);

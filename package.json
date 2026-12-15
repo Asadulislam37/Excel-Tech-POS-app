@@ -9,7 +9,8 @@
     "lint": "eslint",
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "platform:schema": "node scripts/gen-tenant-schema.mjs"
   },
   "dependencies": {
     "@neon/config": "^1.14.20",
@@ -21,6 +22,7 @@
     "lucide-react": "^1.26.0",
     "next": "16.5.1",
     "nodemailer": "^9.0.3",
+    "pg": "^8.23.1",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
