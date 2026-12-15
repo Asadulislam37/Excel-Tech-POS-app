@@ -6,7 +6,6 @@ import { ShoppingBag } from "lucide-react";
 import ShopLogo from "@/components/ShopLogo";
 import { useShopProfile } from "@/components/ShopProfileProvider";
 import { cartCount } from "@/lib/cart";
-import ShopChatWidget from "@/components/ShopChatWidget";
 
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
   const [count, setCount] = useState(0);
@@ -42,7 +41,6 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
       <footer className="mt-10 border-t border-line bg-card py-8 text-center text-[12px] text-muted">
         {[shop.name, shop.profile.address, shop.profile.footerNote].filter(Boolean).join(" · ")}
       </footer>
-      <ShopChatWidget />
     </div>
   );
 }

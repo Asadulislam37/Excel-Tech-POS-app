@@ -2,10 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getDeliveryCharges,
   saveDeliveryCharges,
-  getPreorderEnabled,
-  savePreorderEnabled,
-  getAgentKnowledge,
-  saveAgentKnowledge,
 } from "@/lib/settings";
 import { getSourcingSettings, saveSourcingSettings, type SourcingSettings } from "@/lib/sourcing";
 
@@ -13,17 +9,12 @@ export const dynamic = "force-dynamic";
 
 // GET /api/settings → current shop-wide settings
 export async function GET() {
-  const [delivery, preorder, sourcing, knowledge] = await Promise.all([
-    getDeliveryCharges(),
-    getPreorderEnabled(),
-    getSourcingSettings(),
-    getAgentKnowledge(),
-  ]);
-  return NextResponse.json({ delivery, preorder, sourcing, knowledge });
+  const [delivery, sourcing] = await Promise.all([getDeliveryCharges(), getSourcingSettings()]);
+  return NextResponse.json({ delivery, sourcing });
 }
 
 // POST /api/settings — updates whichever keys are present:
-//   { delivery: { insideDhaka, outsideDhaka } }  and/or  { preorder: boolean }
+//   { delivery: { insideDhaka, outsideDhaka } }  and/or  { sourcing: {…} }
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
 
@@ -33,14 +24,6 @@ export async function POST(req: NextRequest) {
     if (!Number.isFinite(insideDhaka) || !Number.isFinite(outsideDhaka) || insideDhaka < 0 || outsideDhaka < 0)
       return NextResponse.json({ error: "Enter valid delivery charges (0 or more)." }, { status: 400 });
     await saveDeliveryCharges({ insideDhaka, outsideDhaka });
-  }
-
-  if (typeof body?.preorder === "boolean") {
-    await savePreorderEnabled(body.preorder);
-  }
-
-  if (typeof body?.knowledge === "string") {
-    await saveAgentKnowledge(body.knowledge);
   }
 
   if (body?.sourcing) {
@@ -56,11 +39,6 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const [delivery, preorder, sourcing, knowledge] = await Promise.all([
-    getDeliveryCharges(),
-    getPreorderEnabled(),
-    getSourcingSettings(),
-    getAgentKnowledge(),
-  ]);
-  return NextResponse.json({ delivery, preorder, sourcing, knowledge });
+  const [delivery, sourcing] = await Promise.all([getDeliveryCharges(), getSourcingSettings()]);
+  return NextResponse.json({ delivery, sourcing });
 }

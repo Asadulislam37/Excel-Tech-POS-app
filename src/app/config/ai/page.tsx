@@ -6,7 +6,6 @@ import { Bot, Check, Globe } from "lucide-react";
 type Sourcing = { rate: number; shipping: number; profit: number; round: number };
 
 export default function AiSettingsPage() {
-  const [preorder, setPreorder] = useState(false);
   const [src, setSrc] = useState<Sourcing>({ rate: 18, shipping: 50, profit: 250, round: 10 });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -17,24 +16,11 @@ export default function AiSettingsPage() {
     fetch("/api/settings").then(async (r) => {
       if (r.ok) {
         const d = await r.json();
-        setPreorder(!!d.preorder);
         if (d.sourcing) setSrc(d.sourcing);
       }
       setLoading(false);
     });
   }, []);
-
-  const togglePreorder = async () => {
-    const next = !preorder;
-    setBusy(true); setMsg(""); setErr("");
-    try {
-      const res = await fetch("/api/settings", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ preorder: next }),
-      });
-      if (res.ok) { setPreorder(!!(await res.json()).preorder); setMsg("Saved."); }
-    } finally { setBusy(false); }
-  };
 
   const saveSourcing = async () => {
     setBusy(true); setMsg(""); setErr("");
@@ -61,31 +47,8 @@ export default function AiSettingsPage() {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-lg font-bold"><Bot size={18} /> AI Assistant, Pre-orders & Sourcing</h1>
-        <p className="text-[13px] text-muted">Settings for the AI sales agent on your website, Messenger, and WhatsApp.</p>
-      </div>
-
-      {/* Pre-orders */}
-      <div className="card space-y-4 p-5">
-        {loading ? (
-          <div className="py-8 text-center text-sm text-muted">Loading…</div>
-        ) : (
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <div className="text-[14px] font-semibold">Allow pre-orders</div>
-              <p className="mt-0.5 text-[12px] text-muted">
-                When on, the AI can take orders for <b>out-of-stock</b> items — the customer orders now and
-                you fulfil when you restock. They appear in <b>Online Orders</b> tagged “⏳ PRE-ORDER”.
-              </p>
-            </div>
-            <button
-              role="switch" aria-checked={preorder} disabled={busy} onClick={togglePreorder}
-              className={`relative mt-1 h-6 w-11 shrink-0 rounded-full transition-colors ${preorder ? "bg-teal" : "bg-line"}`}
-            >
-              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${preorder ? "left-[22px]" : "left-0.5"}`} />
-            </button>
-          </div>
-        )}
+        <h1 className="flex items-center gap-2 text-lg font-bold"><Bot size={18} /> AI Assistant & Sourcing</h1>
+        <p className="text-[13px] text-muted">Price settings the AI Assistant uses for sourced items.</p>
       </div>
 
       {/* Sourcing calculator */}

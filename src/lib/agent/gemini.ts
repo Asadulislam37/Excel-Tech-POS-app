@@ -21,6 +21,5 @@ export function isGeminiConfigured(): boolean {
 // retired for new users (as gemini-2.5-flash was) can't break the app.
 //  - customer: flash-lite = fast + highest free-tier limits for high-volume chat
 //  - owner: flash = a bit stronger for analysis
-// Both overridable via env (GEMINI_CUSTOMER_MODEL / GEMINI_OWNER_MODEL).
-export const CUSTOMER_MODEL = process.env.GEMINI_CUSTOMER_MODEL || "gemini-flash-lite-latest";
+// Overridable via env (GEMINI_OWNER_MODEL).
 export const OWNER_MODEL = process.env.GEMINI_OWNER_MODEL || "gemini-flash-latest";

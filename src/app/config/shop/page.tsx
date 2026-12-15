@@ -86,7 +86,7 @@ export default function ShopProfilePage() {
       <div>
         <h1 className="flex items-center gap-2 text-lg font-bold"><Store size={18} /> Shop Profile</h1>
         <p className="text-[13px] text-muted">
-          Your shop&apos;s name and details. They appear in the app, on invoices, in the online store, in emails and in the AI chat.
+          Your shop&apos;s name and details. They appear in the app, on invoices, in the online store and in emails.
         </p>
       </div>
 
