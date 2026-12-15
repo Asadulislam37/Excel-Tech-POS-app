@@ -1,6 +1,10 @@
 # Excel Tech — AI Agent Handoff
 
-_Last updated: 2026-07-31. Paste this into a new chat to continue where we left off._
+_Last updated: 2026-12-15. Paste this into a new chat to continue where we left off._
+
+**Since 2026-12-15 the database is Neon (Supabase is gone, no data carried over).** The catalog, chatbot
+knowledge, orders, pre-orders, search history and AI settings start empty. The AI, Messenger and email
+features have **not been re-tested** since the move. Database details: `HANDOFF.md`.
 
 ## What this project is
 
@@ -8,7 +12,7 @@ A **free** AI sales + owner assistant built into the Excel Tech POS, working acr
 
 ## The two systems (important)
 
-- **POS = single source of truth:** `https://exceltechpos.netlify.app` — this app (Next.js 16, Prisma 7, Supabase Postgres, Netlify). Owner manages products, stock, sales here.
+- **POS = single source of truth:** `https://exceltechpos.netlify.app` — this app (Next.js 16, Prisma 7, Neon Postgres, Netlify). Owner manages products, stock, sales here.
 - **Website = separate site:** `exceltech.com.bd` — a **separate custom-coded site** built by the owner's developer. It connects to the POS by **reading** products + stock from a public API (so no more manual double-entry). Handoff for the dev: `WEBSITE-INTEGRATION.md`.
 - **Channels:** FB Page `facebook.com/theexceltech` · WhatsApp `8801829789998` · Meta app **ExceltechAI** (App ID `4444913055825579`).
 
@@ -53,22 +57,23 @@ A **free** AI sales + owner assistant built into the Excel Tech POS, working acr
 
 ## Netlify env vars
 
-- **Set:** `GEMINI_API_KEY`, `MESSENGER_PAGE_TOKEN`, `META_APP_SECRET`, `META_VERIFY_TOKEN` (= `exceltech_verify_2026`), `REPORTS_SECRET` (= `rpt_8Qw3Zx7Lm2Vt9Kn4Bp`), `REPORT_EMAIL`.
+- **Set (values live only in Netlify — this repo is public):** `GEMINI_API_KEY`, `MESSENGER_PAGE_TOKEN`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `REPORTS_SECRET`, `REPORT_EMAIL`.
+- **Change `REPORTS_SECRET` and `META_VERIFY_TOKEN`:** earlier versions of this file published both, and they remain in git history. After changing, redeploy; also enter the new verify token in the Meta webhook settings.
 - **MISSING / needed for WhatsApp:** `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`.
 - **Optional:** `GEMINI_CUSTOMER_MODEL`, `GEMINI_OWNER_MODEL`, `GEMINI_VISION_MODEL`, `STOREFRONT_URL`, `CORS_ALLOW_ORIGIN`.
 
 ## What the OWNER still needs to do (Messenger-only path)
 
-1. **Publish products (with images) in the POS** — the bot + website need a catalog.
+1. **Add and publish products (with images) in the POS** — the catalog is empty, and the bot + website need it.
 2. **Give the developer `WEBSITE-INTEGRATION.md`** — connects exceltech.com.bd (products, stock, search tracking, AI chat widget).
 3. **Messenger App Review + switch app to Live** — so the bot replies to **real customers**, not just testers (app is in Development mode now).
-4. **Train the chatbot:** Configuration → Train AI Chatbot.
+4. **Train the chatbot again:** Configuration → Train AI Chatbot (the old knowledge is gone).
 
 _WhatsApp + Instagram are SKIPPED for now (owner's decision). If revisited later: WhatsApp needs `WHATSAPP_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID` from Meta → WhatsApp → API Setup, subscribe the `messages` webhook field, and publish the app; Instagram needs the IG acct linked to the Page + `instagram_manage_messages`._
 
 ## Deploy flow
 
-From `pulsepos/`: `git add -A && git commit && git push` (branch `main`) then `netlify deploy --build --prod`.
+From the project folder: `git add -A && git commit && git push` (branch `main`), then deploy as described in `HANDOFF.md` (move `.env` aside first).
 - Netlify build occasionally fails transiently (blob upload) — **just re-run**; local `npm run build` confirms the code is fine.
 - Push auth (from China): `$env:GCM_INTERACTIVE='auto'; $env:GIT_TERMINAL_PROMPT='1'; git push`.
 
