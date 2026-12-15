@@ -3,7 +3,7 @@
 Full POS + ERP for Excel Tech (Shyamoli Square, Dhaka), built to eventually share one
 database with the exceltech.com.bd storefront rebuild.
 
-**Stack:** Next.js 16 (App Router) · Prisma 7 (Rust-free, pg driver adapter) · Supabase Postgres · Tailwind CSS 4 · Netlify
+**Stack:** Next.js 16 (App Router) · Prisma 7 (Rust-free, pg driver adapter) · Neon Postgres · Tailwind CSS 4 · Netlify
 
 ## What works now (Phase 1)
 
@@ -29,46 +29,24 @@ schema in place** — see `prisma/schema.prisma` — and shows a phase-tagged pl
 
 ## Setup
 
-1. **Create a Supabase project** → copy both connection strings into `.env`
-   (see `.env.example` — transaction pooler for `DATABASE_URL`, direct for `DIRECT_URL`;
-   Prisma 7 reads them via `prisma.config.ts`, not from the schema file).
+**Want to run this POS for your own shop?** Follow the step-by-step guide: [SETUP-GUIDE.md](SETUP-GUIDE.md).
+Every shop gets its own copy and its own database (Neon + Netlify), with its own shop name set in
+**Configuration → Shop Profile**.
 
-2. **Install & push the schema**
+Quick local run for developers:
 
-   ```bash
-   npm install
-   npx prisma db push      # creates all tables
-   npm run db:seed         # outlet, brands, categories, sample products + demo IMEIs
-   ```
+```bash
+npm ci
+# .env needs DATABASE_URL (Neon pooled) and DATABASE_URL_UNPOOLED (Neon direct), plus AUTH_SECRET
+npx prisma generate
+npx prisma db push                    # creates all tables
+npx tsx prisma/seed-accounts.ts       # chart of accounts
+npx tsx prisma/seed-starter.ts        # default outlet and units
+npm run dev                           # http://localhost:3000
+```
 
-3. **Run locally**
-
-   ```bash
-   npm run dev             # http://localhost:3000
-   ```
-
-4. **Deploy to Netlify** (netlify.toml is already included)
-
-   ```bash
-   git init && git add . && git commit -m "PulsePOS"
-   # create an empty repo on github.com, then:
-   git remote add origin https://github.com/YOUR-USERNAME/pulsepos.git
-   git push -u origin main
-   ```
-
-   Then on **app.netlify.com** → *Add new site* → *Import an existing project* →
-   pick the `pulsepos` repo. Build settings are read from `netlify.toml` automatically.
-   Before the first deploy, open **Site configuration → Environment variables** and add:
-
-   | Key | Value |
-   |-----|-------|
-   | `DATABASE_URL` | Supabase transaction-pooler string (port 6543) |
-   | `DIRECT_URL` | Supabase direct string (port 5432) |
-
-   Deploy. Your POS will be at `https://your-site.netlify.app` and the public shop
-   at `https://your-site.netlify.app/shop`. Later you can point the
-   `exceltech.com.bd` domain (or `pos.exceltech.com.bd`) at it from
-   **Domain management**.
+The first account created at `/signup` becomes the admin; after that sign-up closes.
+Do not run `npm run db:seed` on a real shop: it adds demo products.
 
 ## Roadmap
 
