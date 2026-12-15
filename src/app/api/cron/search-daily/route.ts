@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { searchReport, searchReportEmailHtml } from "@/lib/search-log";
 import { businessSummary } from "@/lib/agent/metrics";
 import { sendMail, mailConfigured } from "@/lib/email";
+import { getShopProfile } from "@/lib/settings";
+import { shopName } from "@/lib/shop-profile";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -18,12 +20,13 @@ async function run(req: NextRequest) {
   if (!mailConfigured() || !to)
     return NextResponse.json({ ok: false, error: "Email not configured (SMTP_* / REPORT_EMAIL)." });
 
-  const html = searchReportEmailHtml(report, {
+  const shop = shopName(await getShopProfile());
+  const html = searchReportEmailHtml(shop, report, {
     orders: summary.today.orders,
     revenue: summary.today.revenue,
     currency: summary.currency,
   });
-  const r = await sendMail({ to, subject: "Excel Tech — daily demand report", html });
+  const r = await sendMail({ shop, to, subject: `${shop} — daily demand report`, html });
   return NextResponse.json({
     ok: r.sent,
     to,

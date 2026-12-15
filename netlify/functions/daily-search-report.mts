@@ -4,7 +4,8 @@
 // it with the shared secret.
 
 export default async () => {
-  const base = process.env.URL || "https://exceltechpos.netlify.app";
+  // The netlify.app address first: a custom domain (URL) may not point at this site.
+  const base = process.env.SITE_NAME ? `https://${process.env.SITE_NAME}.netlify.app` : process.env.URL;
   const key = process.env.REPORTS_SECRET || "";
   try {
     const res = await fetch(`${base}/api/cron/search-daily?key=${encodeURIComponent(key)}`, { method: "POST" });

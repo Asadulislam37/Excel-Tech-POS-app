@@ -2,6 +2,8 @@
 
 import { taka, dt } from "@/lib/format";
 import { takaInWords } from "@/lib/words";
+import { useShopProfile } from "@/components/ShopProfileProvider";
+import { currentShopProfile, escapeHtml, shopName } from "@/lib/shop-profile";
 import { Download, Printer, X } from "lucide-react";
 
 export type PurchaseDoc = {
@@ -30,6 +32,9 @@ const rowsHtml = (p: PurchaseDoc) =>
   }).join("");
 
 export function purchaseA4(p: PurchaseDoc) {
+  const shop = currentShopProfile();
+  const phone = p.outlet?.phone ?? shop.phone;
+  const address = p.outlet?.address ?? shop.address;
   return `<html><head><meta charset="utf-8"><title>${p.purchaseNo}</title><style>
     body{font-family:"Segoe UI",sans-serif;color:#111;padding:28px;margin:0}
     .brand{display:flex;justify-content:space-between;align-items:flex-start}
@@ -45,7 +50,7 @@ export function purchaseA4(p: PurchaseDoc) {
     .totals div{display:flex;justify-content:space-between;gap:28px;padding:2px 0}
     @media print{body{padding:0}}
   </style></head><body>
-    <div class="brand"><div><h2>EXCEL TECH</h2><div class="muted">Phone: ${p.outlet?.phone ?? "01715894999"}</div><div class="muted">${p.outlet?.address ?? "Shyamoli Square Shopping Complex, Dhaka"}</div></div></div>
+    <div class="brand"><div><h2>${escapeHtml(shopName(shop).toUpperCase())}</h2>${phone ? `<div class="muted">Phone: ${escapeHtml(phone)}</div>` : ""}<div class="muted">${escapeHtml(address)}</div></div></div>
     <div class="title">Purchase Order</div>
     <div class="head">
       <div>
@@ -84,6 +89,8 @@ function printDoc(html: string) {
 
 export default function PurchaseView({ purchase, onClose }: { purchase: PurchaseDoc; onClose: () => void }) {
   const qty = purchase.items.reduce((t, i) => t + i.quantity, 0);
+  const shop = useShopProfile();
+  const phone = purchase.outlet?.phone ?? shop.profile.phone;
   const download = () => {
     const blob = new Blob([purchaseA4(purchase)], { type: "text/html;charset=utf-8" });
     const a = document.createElement("a");
@@ -96,7 +103,7 @@ export default function PurchaseView({ purchase, onClose }: { purchase: Purchase
       <div className="w-full max-w-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="card max-h-[76vh] overflow-y-auto p-6">
           <div className="flex items-start justify-between">
-            <div><h2 className="font-bold">EXCEL TECH</h2><div className="text-[12px] text-muted">Phone: {purchase.outlet?.phone ?? "01715894999"}</div><div className="text-[12px] text-muted">{purchase.outlet?.address ?? "Shyamoli Square Shopping Complex"}</div></div>
+            <div><h2 className="font-bold uppercase">{shop.name}</h2><div className="text-[12px] text-muted">{phone && `Phone: ${phone}`}</div><div className="text-[12px] text-muted">{purchase.outlet?.address ?? shop.profile.address}</div></div>
             <button onClick={onClose}><X size={18} /></button>
           </div>
           <div className="mt-3 rounded bg-tealsoft py-2 text-center text-lg font-bold" style={{ borderBottom: "3px solid var(--teal)" }}>Purchase Order</div>

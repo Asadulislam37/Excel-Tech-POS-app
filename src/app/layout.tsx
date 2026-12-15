@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import Shell from "@/components/Shell";
+import ShopProfileProvider from "@/components/ShopProfileProvider";
 
 export const metadata: Metadata = {
-  title: "Excel Tech POS",
-  description: "Retail ERP & POS for Excel Tech, Shyamoli Square",
+  // The title carries the shop's name, so ShopProfileProvider renders it.
+  description: "Retail ERP & POS",
 };
 
 // Applies the saved theme before first paint so there's no light-mode flash.
@@ -17,7 +18,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        <Shell>{children}</Shell>
+        <ShopProfileProvider>
+          <Shell>{children}</Shell>
+        </ShopProfileProvider>
       </body>
     </html>
   );

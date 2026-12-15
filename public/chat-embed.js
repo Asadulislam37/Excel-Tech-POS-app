@@ -1,4 +1,4 @@
-/* Excel Tech AI chat widget — embeddable on exceltech.com.bd.
+/* AI chat widget for the POS — embeddable on the shop's own website.
  * Usage:  <script src="https://exceltechpos.netlify.app/chat-embed.js" defer></script>
  * Optional config BEFORE the script tag:
  *   <script>window.ExcelChatConfig = { title:"...", greeting:"...", brandColor:"#026a40" };</script>
@@ -10,9 +10,12 @@
   window.__excelChatLoaded = true;
 
   var cfg = window.ExcelChatConfig || {};
-  var API = (cfg.api || "https://exceltechpos.netlify.app").replace(/\/$/, "") + "/api/shop/agent";
+  // The POS this script was loaded from, unless the site says otherwise.
+  var script = document.currentScript;
+  var ORIGIN = (cfg.api || (script && script.src ? new URL(script.src).origin : "")).replace(/\/$/, "");
+  var API = ORIGIN + "/api/shop/agent";
   var BRAND = cfg.brandColor || "#026a40";
-  var TITLE = cfg.title || "Excel Tech Assistant";
+  var TITLE = cfg.title || "Shop Assistant";
   var SUBTITLE = cfg.subtitle || "Ask about products, price & stock";
   var GREETING = cfg.greeting || "Hi! Ask me about any product — price, colours, stock — or place an order. English, বাংলা, or 中文.";
 
@@ -67,6 +70,16 @@
 
   if (btn) document.body.appendChild(btn);
   document.body.appendChild(panel);
+
+  // Unless the site chose a title, use the shop's name from its profile.
+  if (!cfg.title && ORIGIN) {
+    fetch(ORIGIN + "/api/public/profile")
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.profile && d.profile.name) panel.querySelector(".etc-hd b").textContent = d.profile.name + " Assistant";
+      })
+      .catch(function () {});
+  }
 
   var body = panel.querySelector(".etc-body");
   var input = panel.querySelector(".etc-in");

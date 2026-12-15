@@ -2,6 +2,8 @@
 
 import { dt } from "@/lib/format";
 import { takaInWords } from "@/lib/words";
+import { useShopProfile } from "@/components/ShopProfileProvider";
+import { currentShopProfile, escapeHtml, shopName, termLines, type ShopProfile } from "@/lib/shop-profile";
 import { Download, Printer, X } from "lucide-react";
 
 export type InvoiceSale = {
@@ -23,10 +25,12 @@ export type InvoiceSale = {
   }[];
 };
 
-export const TERMS = [
-  "10 days replacement warranty for internal hardware issues. No coverage for software or external damage unless during our delivery (must be reported immediately with proper evidence).",
-  "2 years of service warranty (for both new and used phones; parts cost not included).",
-];
+// Top of the A4 invoice: the shop's own header, or blank space for letterhead paper.
+const headerHtml = (p: ShopProfile) =>
+  p.printHeader
+    ? `<div class="shophead">${p.logo ? `<img src="${p.logo}" alt="">` : ""}<h2>${escapeHtml(shopName(p))}</h2>
+        <div>${escapeHtml([p.address, p.phone].filter(Boolean).join(" · "))}</div></div>`
+    : `<div class="letterhead"></div>`;
 
 // Plain numbers, two decimals, no currency symbol — matches the printed invoice.
 const fmt = (n: number | string) => Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -64,12 +68,15 @@ const totalsRows = (s: InvoiceSale) => {
 
 /** Full A4 invoice document — plain black-and-white, letterhead space on top. */
 export function a4Html(s: InvoiceSale) {
+  const shop = currentShopProfile();
+  const terms = termLines(shop);
   const date = new Date(s.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
   return `<html><head><meta charset="utf-8"><title>${s.invoiceNo}</title><style>
     *{box-sizing:border-box}
     body{font-family:"Segoe UI",Arial,sans-serif;color:#000;margin:0}
     .page{padding:32px 44px}
     .letterhead{height:150px}
+    .shophead{text-align:center;padding:4px 0 14px;font-size:13px}.shophead h2{margin:0;font-size:22px}.shophead img{height:60px}
     hr{border:none;border-top:1px solid #333;margin:0}
     .titlebar{display:flex;justify-content:space-between;align-items:center;padding:12px 2px}
     .titlebar .side{font-size:13px;min-width:170px}
@@ -95,7 +102,7 @@ export function a4Html(s: InvoiceSale) {
     .terms h4{margin:0 0 4px;font-weight:700;font-size:13px}
     @media print{.page{padding:0 10mm}}
   </style></head><body><div class="page">
-    <div class="letterhead"></div>
+    ${headerHtml(shop)}
     <hr>
     <div class="titlebar">
       <div class="side">${s.invoiceNo}</div>
@@ -121,15 +128,17 @@ export function a4Html(s: InvoiceSale) {
       <table class="tot">${totalsRows(s)}</table>
     </div>
     <div class="by">
-      <div><b>Created By:</b> ${s.soldBy?.name ?? "Excel Tech"}</div>
+      <div><b>Created By:</b> ${s.soldBy?.name ?? escapeHtml(shopName(shop))}</div>
       ${s.assistedBy ? `<div><b>Assist By:</b> ${s.assistedBy}</div>` : ""}
     </div>
-    <div class="terms"><h4>Terms &amp; Conditions:</h4>${TERMS.map((t) => `<div>• ${t}</div>`).join("")}</div>
+    ${terms.length ? `<div class="terms"><h4>Terms &amp; Conditions:</h4>${terms.map((t) => `<div>• ${escapeHtml(t)}</div>`).join("")}</div>` : ""}
   </div></body></html>`;
 }
 
 /** Narrow thermal-printer receipt (80mm). */
 export function posHtml(s: InvoiceSale) {
+  const shop = currentShopProfile();
+  const terms = termLines(shop);
   const lines = s.items.map((i, k) => `
     <div class="it">
       <div>${k + 1}. ${i.variant.product.name}</div>
@@ -149,7 +158,7 @@ export function posHtml(s: InvoiceSale) {
     .tot{font-size:14px;font-weight:700}
     .terms{font-size:9.5px;color:#444;line-height:1.5;margin-top:6px}
   </style></head><body>
-    <div class="ctr"><h2>Excel Tech</h2>
+    <div class="ctr"><h2>${escapeHtml(shopName(shop))}</h2>
       <div class="muted">${s.outlet?.name ?? ""}</div>
       ${s.outlet?.phone ? `<div class="muted">${s.outlet.phone}</div>` : ""}
     </div>
@@ -168,8 +177,8 @@ export function posHtml(s: InvoiceSale) {
     ${Number(s.dueTotal) ? `<div class="row"><span>Due</span><span>${Number(s.dueTotal).toLocaleString()}</span></div>` : ""}
     <hr>
     <div class="muted">In words: ${takaInWords(s.grandTotal)}</div>
-    <div class="terms">${TERMS.map((t) => `• ${t}`).join("<br>")}</div>
-    <div class="ctr muted" style="margin-top:8px">Prepared by ${s.soldBy?.name ?? "Excel Tech"}${s.assistedBy ? `<br>Assist by ${s.assistedBy}` : ""}<br>Thank you for shopping!</div>
+    <div class="terms">${terms.map((t) => `• ${escapeHtml(t)}`).join("<br>")}</div>
+    <div class="ctr muted" style="margin-top:8px">Prepared by ${s.soldBy?.name ?? escapeHtml(shopName(shop))}${s.assistedBy ? `<br>Assist by ${s.assistedBy}` : ""}<br>Thank you for shopping!</div>
   </body></html>`;
 }
 
@@ -182,6 +191,8 @@ function printDoc(html: string, width: number) {
 
 export default function InvoiceView({ sale, onClose }: { sale: InvoiceSale; onClose: () => void }) {
   const qty = sale.items.reduce((t, i) => t + i.quantity, 0);
+  const shop = useShopProfile();
+  const terms = termLines(shop.profile);
 
   const download = () => {
     const blob = new Blob([a4Html(sale)], { type: "text/html;charset=utf-8" });
@@ -198,6 +209,14 @@ export default function InvoiceView({ sale, onClose }: { sale: InvoiceSale; onCl
         <div className="card max-h-[76vh] overflow-y-auto bg-white p-6 text-black">
           <div className="flex justify-end"><button onClick={onClose}><X size={18} /></button></div>
 
+          {shop.profile.printHeader && (
+            <div className="text-center text-[13px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {shop.profile.logo && <img src={shop.profile.logo} alt="" className="mx-auto h-14" />}
+              <div className="text-xl font-bold">{shop.name}</div>
+              <div>{[shop.profile.address, shop.profile.phone].filter(Boolean).join(" · ")}</div>
+            </div>
+          )}
           <div className="mt-8 border-t border-neutral-700" />
           <div className="flex items-center justify-between py-3">
             <div className="min-w-[150px] text-[13px]">{sale.invoiceNo}</div>
@@ -259,14 +278,16 @@ export default function InvoiceView({ sale, onClose }: { sale: InvoiceSale; onCl
           </div>
 
           <div className="mt-2 text-right text-[13px]">
-            <div><b>Created By:</b> {sale.soldBy?.name ?? "Excel Tech"}</div>
+            <div><b>Created By:</b> {sale.soldBy?.name ?? shop.name}</div>
             {sale.assistedBy && <div><b>Assist By:</b> {sale.assistedBy}</div>}
           </div>
 
-          <div className="mt-8 text-[12.5px] leading-7">
-            <h4 className="font-bold">Terms &amp; Conditions:</h4>
-            {TERMS.map((t, k) => <div key={k}>• {t}</div>)}
-          </div>
+          {terms.length > 0 && (
+            <div className="mt-8 text-[12.5px] leading-7">
+              <h4 className="font-bold">Terms &amp; Conditions:</h4>
+              {terms.map((t, k) => <div key={k}>• {t}</div>)}
+            </div>
+          )}
         </div>
 
         <div className="mt-3 flex flex-wrap justify-center gap-3">

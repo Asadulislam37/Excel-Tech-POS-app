@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { taka } from "@/lib/format";
 import { Search } from "lucide-react";
+import { useShopProfile } from "@/components/ShopProfileProvider";
 
 type Product = {
   id: string; name: string; slug: string; type: string;
@@ -13,6 +14,7 @@ type Product = {
 };
 
 export default function ShopHome() {
+  const { profile } = useShopProfile();
   const [q, setQ] = useState("");
   const [brand, setBrand] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
@@ -38,7 +40,7 @@ export default function ShopHome() {
     <div className="space-y-5">
       <div className="rounded-2xl bg-ink px-6 py-8 text-white">
         <h1 className="text-2xl font-bold">Latest phones & accessories</h1>
-        <p className="mt-1 text-[13px] text-slate-300">Official warranty · EMI available in store · Delivery all over Bangladesh</p>
+        <p className="mt-1 text-[13px] text-slate-300">{profile.footerNote || "Browse our products and order online"}</p>
         <div className="relative mt-4 max-w-md">
           <Search size={16} className="absolute left-3 top-3 text-muted" />
           <input className="input pl-9" placeholder="Search phone or brand…" value={q} onChange={(e) => setQ(e.target.value)} />

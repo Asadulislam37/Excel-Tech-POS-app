@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { makeResetToken } from "@/lib/reset-token";
 import { mailConfigured, resetEmailHtml, sendMail } from "@/lib/email";
+import { getShopProfile } from "@/lib/settings";
+import { shopName } from "@/lib/shop-profile";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +33,8 @@ export async function POST(req: NextRequest) {
 
     if (canMail) {
       try {
-        await sendMail({ to: user.email, subject: "Reset your Excel Tech POS password", html: resetEmailHtml(user.name, link) });
+        const shop = shopName(await getShopProfile());
+        await sendMail({ shop, to: user.email, subject: `Reset your ${shop} POS password`, html: resetEmailHtml(shop, user.name, link) });
       } catch (e) {
         console.error("Password reset email failed:", e);
         return NextResponse.json({ error: "Could not send the email. Please try again later." }, { status: 500 });

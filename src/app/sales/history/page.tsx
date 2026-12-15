@@ -8,6 +8,7 @@ import { Download, Eye, FileSpreadsheet, MessageSquare, MoreHorizontal, Pencil, 
 import SalesTabs from "@/components/SalesTabs";
 import InvoiceView, { InvoiceSale } from "@/components/InvoiceView";
 import DateInput from "@/components/DateInput";
+import { currentShopProfile, escapeHtml, shopName } from "@/lib/shop-profile";
 
 type Named = { id: string; name: string };
 type Sale = InvoiceSale & { status: string; returnedAmount?: number; courierConsignmentId?: string | null; courierTracking?: string | null; courierStatus?: string | null };
@@ -96,7 +97,7 @@ export default function SalesHistory() {
 
   const openSms = (s: Sale) => {
     setSmsText(
-      `Dear ${s.customer?.name ?? "Customer"}, thank you for your purchase at Excel Tech. ` +
+      `Dear ${s.customer?.name ?? "Customer"}, thank you for your purchase at ${shopName(currentShopProfile())}. ` +
       `Invoice ${s.invoiceNo}, amount ${taka(s.grandTotal)}` +
       (Number(s.dueTotal) > 0 ? `, due ${taka(s.dueTotal)}` : "") + "."
     );
@@ -132,7 +133,7 @@ export default function SalesHistory() {
       tfoot td{border:none;padding:3px 7px}
       .tot{font-weight:700;font-size:15px}
     </style></head><body>
-      <h1>Excel Tech — ${s.outlet?.name ?? "Shyamoli"}</h1>
+      <h1>${escapeHtml(shopName(currentShopProfile()))}${s.outlet?.name ? ` — ${s.outlet.name}` : ""}</h1>
       <div class="muted">Invoice ${s.invoiceNo} · ${new Date(s.createdAt).toLocaleString("en-GB")} · ${TYPE_LABEL[s.saleType] ?? s.saleType}</div>
       <div class="muted">Customer: ${s.customer?.name ?? "Walk-in"} ${s.customer?.phone ?? ""}</div>
       ${s.workOrder ? `<div class="muted">Work order: ${s.workOrder}</div>` : ""}
@@ -147,7 +148,7 @@ export default function SalesHistory() {
         <tr><td colspan="3" class="r">Paid</td><td class="r">${taka(s.paidTotal)}</td></tr>
         ${Number(s.dueTotal) ? `<tr><td colspan="3" class="r">Due</td><td class="r">${taka(s.dueTotal)}</td></tr>` : ""}
       </tfoot></table>
-      <p class="muted">Thank you for shopping with Excel Tech.</p>
+      <p class="muted">Thank you for shopping with ${escapeHtml(shopName(currentShopProfile()))}.</p>
       <script>window.onload=()=>window.print()</script></body></html>`);
     w.document.close();
   };

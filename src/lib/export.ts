@@ -1,3 +1,4 @@
+import { currentShopProfile, shopName } from "@/lib/shop-profile";
 // Client-side table exports — no dependencies, no server round-trip.
 
 const download = (blob: Blob, filename: string) => {
@@ -33,7 +34,7 @@ export function exportPdf(filename: string, head: string[], rows: (string | numb
       tbody tr:nth-child(even){background:#fafafa}
       @media print{body{padding:0}}
     </style></head><body>
-      <h1>Excel Tech — ${esc(title ?? filename)}</h1>
+      <h1>${esc(shopName(currentShopProfile()))} — ${esc(title ?? filename)}</h1>
       <div class="sub">Generated ${new Date().toLocaleString("en-GB")}</div>
       <table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
       <tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>

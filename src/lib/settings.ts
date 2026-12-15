@@ -1,4 +1,29 @@
 import { prisma } from "@/lib/prisma";
+import { EMPTY_PROFILE, normalizeProfile, type ShopProfile } from "@/lib/shop-profile";
+
+// ── Shop profile (name, address, logo…) ───────────────────────────────────────
+export const SHOP_PROFILE_KEY = "shop_profile";
+
+export async function getShopProfile(): Promise<ShopProfile> {
+  const row = await prisma.setting.findUnique({ where: { key: SHOP_PROFILE_KEY } });
+  if (!row) return EMPTY_PROFILE;
+  try {
+    return normalizeProfile(JSON.parse(row.value));
+  } catch {
+    return EMPTY_PROFILE;
+  }
+}
+
+export async function saveShopProfile(input: unknown): Promise<ShopProfile> {
+  const profile = normalizeProfile(input);
+  const value = JSON.stringify(profile);
+  await prisma.setting.upsert({
+    where: { key: SHOP_PROFILE_KEY },
+    create: { key: SHOP_PROFILE_KEY, value },
+    update: { value },
+  });
+  return profile;
+}
 
 // Shop-wide delivery charge, stored in the Setting (key/value) table so the
 // owner can change it in Configuration instead of typing it on every order.

@@ -146,6 +146,7 @@ export const NAV: NavItem[] = [
   {
     label: "Configuration", icon: "Settings",
     children: [
+      { label: "Shop Profile", href: "/config/shop", built: true },
       { label: "Brand", href: "/config/brand", built: true },
       { label: "Category", href: "/config/category", built: true },
       { label: "Color", href: "/config/color", built: true },

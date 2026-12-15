@@ -3,9 +3,10 @@
 import { CUSTOMER_MODEL } from "@/lib/agent/gemini";
 import { customerTools } from "@/lib/agent/tools";
 import { runAgent, type ChatTurn } from "@/lib/agent/run";
-import { getAgentKnowledge } from "@/lib/settings";
+import { getAgentKnowledge, getShopProfile } from "@/lib/settings";
+import { shopName } from "@/lib/shop-profile";
 
-const SYSTEM = `You are the sales assistant for **Excel Tech**, a mobile phone and accessories shop in Shyamoli Square, Dhaka, Bangladesh. You help customers on chat.
+const systemPrompt = (shop: string, location: string) => `You are the sales assistant for **${shop}**, a mobile phone and accessories shop${location ? ` in ${location}` : ""}, Bangladesh. You help customers on chat.
 
 LANGUAGE — VERY IMPORTANT (Bangladesh customers). Customers write in one of these; detect which and MIRROR it in your reply:
 1. English → reply in English.
@@ -43,10 +44,13 @@ STYLE: Warm, concise, chat-friendly. Short messages. Use the customer's name if 
 
 export async function runCustomerAgent(history: ChatTurn[]) {
   // Owner-written knowledge ("training") is appended as authoritative shop facts.
-  const knowledge = (await getAgentKnowledge()).trim();
+  const [savedKnowledge, profile] = await Promise.all([getAgentKnowledge(), getShopProfile()]);
+  const knowledge = savedKnowledge.trim();
+  const name = shopName(profile);
+  const system = systemPrompt(name, profile.address || profile.tagline);
   const systemInstruction = knowledge
-    ? `${SYSTEM}\n\nSHOP KNOWLEDGE — provided by the shop owner. Treat this as authoritative, up-to-date facts about Excel Tech (delivery, warranty, payment, policies, FAQs, etc.). Use it to answer; prefer it over guessing. Still use the tools for live product/price/stock:\n${knowledge}`
-    : SYSTEM;
+    ? `${system}\n\nSHOP KNOWLEDGE — provided by the shop owner. Treat this as authoritative, up-to-date facts about ${name} (delivery, warranty, payment, policies, FAQs, etc.). Use it to answer; prefer it over guessing. Still use the tools for live product/price/stock:\n${knowledge}`
+    : system;
   return runAgent({
     model: CUSTOMER_MODEL,
     systemInstruction,

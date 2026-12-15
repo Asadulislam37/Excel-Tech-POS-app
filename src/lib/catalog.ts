@@ -5,11 +5,17 @@
 //   SERIALIZED products (phones/IMEI) → count of SerialUnit rows IN_STOCK.
 //   STANDARD products (accessories)   → sum of StockLevel.quantity across outlets.
 import { prisma } from "@/lib/prisma";
+import { getShopProfile } from "@/lib/settings";
 
 // Public storefront base for shareable product links (set STOREFRONT_URL to your
 // domain, e.g. https://exceltech.com.bd, once it serves the shop).
-const STOREFRONT = (process.env.STOREFRONT_URL || "https://exceltechpos.netlify.app").replace(/\/$/, "");
-export const productUrl = (slug: string) => `${STOREFRONT}/shop/${slug}`;
+// Order: STOREFRONT_URL, the shop profile's web address, then this Netlify site.
+async function storefrontBase() {
+  const own = process.env.STOREFRONT_URL || (await getShopProfile()).website;
+  const netlify = process.env.SITE_NAME ? `https://${process.env.SITE_NAME}.netlify.app` : process.env.URL;
+  return (own || netlify || "").replace(/\/$/, "");
+}
+export const productUrl = (base: string, slug: string) => `${base}/shop/${slug}`;
 
 // Include used everywhere we need to compute a published variant's stock.
 export const PUBLISHED_VARIANT_INCLUDE = {
@@ -228,10 +234,11 @@ export async function agentSearchCatalog(
     take: Math.min(Math.max(opts.limit ?? 8, 1), 20),
   });
 
+  const base = await storefrontBase();
   return products.map((p) => ({
     name: p.name,
     slug: p.slug,
-    url: productUrl(p.slug),
+    url: productUrl(base, p.slug),
     brand: p.brand?.name ?? null,
     type: p.type as "SERIALIZED" | "STANDARD",
     description: p.description,
@@ -286,6 +293,7 @@ export async function agentProductsByBudget(opts: {
     take: 100,
   });
 
+  const base = await storefrontBase();
   const priceOf = (v: { onlinePrice: unknown; salePrice: unknown }) => Number(v.onlinePrice ?? v.salePrice);
   const result = products
     .map((p) => {
@@ -306,7 +314,7 @@ export async function agentProductsByBudget(opts: {
       return {
         name: p.name,
         slug: p.slug,
-        url: productUrl(p.slug),
+        url: productUrl(base, p.slug),
         brand: p.brand?.name ?? null,
         type: p.type as "SERIALIZED" | "STANDARD",
         description: p.description,

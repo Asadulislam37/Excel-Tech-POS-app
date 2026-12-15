@@ -6,6 +6,7 @@
 // `search:log:<ts>-<rand>`. Timestamps are fixed-width ms, so key ranges sort
 // chronologically — used for windowed reads and pruning.
 import { prisma } from "@/lib/prisma";
+import { escapeHtml } from "@/lib/shop-profile";
 
 const PREFIX = "search:log:";
 
@@ -60,7 +61,7 @@ export type SearchReport = {
 };
 
 /** Build the daily demand email (search report + optional today's-sales line). */
-export function searchReportEmailHtml(
+export function searchReportEmailHtml(shop: string, 
   report: SearchReport,
   today?: { orders: number; revenue: number; currency: string }
 ): string {
@@ -79,7 +80,7 @@ export function searchReportEmailHtml(
 
   return `<div style="font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:auto;color:#1b2430">
     <div style="background:#026a40;color:#fff;padding:18px 24px;border-radius:10px 10px 0 0">
-      <h2 style="margin:0;font-size:18px">Excel Tech — Daily Demand</h2>
+      <h2 style="margin:0;font-size:18px">${escapeHtml(shop)} — Daily Demand</h2>
       <div style="font-size:12px;opacity:.85">${dateStr}</div>
     </div>
     <div style="border:1px solid #e3e8ee;border-top:none;padding:20px 24px;border-radius:0 0 10px 10px">
@@ -93,7 +94,7 @@ export function searchReportEmailHtml(
       <h3 style="margin:20px 0 6px;font-size:14px;color:#024d2f">Top searches</h3>
       <table style="width:100%;border-collapse:collapse;font-size:13px"><tbody>${topRows}</tbody></table>
 
-      <p style="margin:18px 0 0;font-size:11px;color:#98a2ad">Automated daily report from your Excel Tech POS AI.</p>
+      <p style="margin:18px 0 0;font-size:11px;color:#98a2ad">Automated daily report from your ${escapeHtml(shop)} POS AI.</p>
     </div>
   </div>`;
 }

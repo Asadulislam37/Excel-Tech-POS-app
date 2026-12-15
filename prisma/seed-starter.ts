@@ -9,16 +9,10 @@ const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  await prisma.outlet.upsert({
-    where: { id: "outlet-shyamoli" },
-    update: {},
-    create: {
-      id: "outlet-shyamoli",
-      name: "Excel Tech — Shyamoli Square",
-      address: "Shyamoli Square Shopping Mall, Dhaka",
-      isDefault: true,
-    },
-  });
+  // Only for a brand-new shop: never adds a second outlet to one that has its own.
+  if (!(await prisma.outlet.count())) {
+    await prisma.outlet.create({ data: { id: "outlet-main", name: "Main Outlet", isDefault: true } });
+  }
   for (const name of ["pcs", "box", "set"]) {
     await prisma.unit.upsert({ where: { name }, update: {}, create: { name } });
   }

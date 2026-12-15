@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { escapeHtml } from "@/lib/shop-profile";
 
 // SMTP is configured via env vars (Gmail: smtp.gmail.com, port 465, an App Password).
 // If they're absent, sendMail reports back so callers can fall back gracefully.
@@ -19,21 +20,22 @@ function getTransport() {
   return transporter;
 }
 
-export async function sendMail(opts: { to: string; subject: string; html: string }) {
+export async function sendMail({ shop, ...opts }: { shop: string; to: string; subject: string; html: string }) {
   if (!mailConfigured()) return { sent: false as const };
-  const from = process.env.MAIL_FROM || `Excel Tech POS <${process.env.SMTP_USER}>`;
+  const from = process.env.MAIL_FROM || { name: `${shop} POS`, address: process.env.SMTP_USER! };
   await getTransport().sendMail({ from, ...opts });
   return { sent: true as const };
 }
 
-export function resetEmailHtml(name: string, link: string) {
+export function resetEmailHtml(shop: string, name: string, link: string) {
+  const title = `${escapeHtml(shop)} POS`;
   return `<div style="font-family:Segoe UI,Arial,sans-serif;max-width:520px;margin:auto;color:#1b2430">
     <div style="background:#026a40;color:#fff;padding:18px 24px;border-radius:10px 10px 0 0">
-      <h2 style="margin:0;font-size:18px">Excel Tech POS</h2>
+      <h2 style="margin:0;font-size:18px">${title}</h2>
     </div>
     <div style="border:1px solid #e3e8ee;border-top:none;padding:24px;border-radius:0 0 10px 10px">
       <p>Hi ${name || "there"},</p>
-      <p>We received a request to reset your Excel Tech POS password. Click the button below to choose a new one. This link expires in <b>1 hour</b>.</p>
+      <p>We received a request to reset your ${title} password. Click the button below to choose a new one. This link expires in <b>1 hour</b>.</p>
       <p style="text-align:center;margin:26px 0">
         <a href="${link}" style="background:#026a40;color:#fff;text-decoration:none;padding:12px 26px;border-radius:8px;font-weight:600;display:inline-block">Reset Password</a>
       </p>

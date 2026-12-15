@@ -5,10 +5,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { NAV, NavGroup, NavLeaf, NavNode, isGroup } from "@/lib/nav";
 import ThemeToggle from "@/components/ThemeToggle";
+import ShopLogo from "@/components/ShopLogo";
+import { useShopProfile } from "@/components/ShopProfileProvider";
 import {
   LayoutDashboard, ScanBarcode, Boxes, ShoppingCart, ClipboardList, FileText,
   RefreshCcw, PackagePlus, Users, MessageSquare, Calculator, ShieldCheck,
-  CalendarClock, Gift, Settings, BarChart3, ChevronDown, Menu, X, Store, Globe, LogOut,
+  CalendarClock, Gift, Settings, BarChart3, ChevronDown, Menu, X, Globe, LogOut,
   LayoutGrid, FilePlus2, RotateCcw, DollarSign, HandCoins, ArrowUpRight, Bot,
 } from "lucide-react";
 
@@ -37,6 +39,7 @@ function containsPath(node: NavNode, pathname: string): boolean {
 export default function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const shop = useShopProfile();
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [mobileOpen, setMobileOpen] = useState(false);
   const [user, setUser] = useState<{ name: string; role: string } | null>(null);
@@ -120,12 +123,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       >
         <div className="mb-5 flex items-center gap-2.5 px-2">
           <Link href="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal">
-              <Store size={18} className="text-white" />
-            </div>
+            <ShopLogo />
             <div>
-              <div className="text-[15px] font-bold leading-tight text-white">Excel Tech POS</div>
-              <div className="text-[11px] text-slate-400">Shyamoli Square, Dhaka</div>
+              <div className="text-[15px] font-bold leading-tight text-white">{shop.name} POS</div>
+              <div className="text-[11px] text-slate-400">{shop.profile.tagline}</div>
             </div>
           </Link>
           <button className="ml-auto text-slate-400 lg:hidden" onClick={() => setMobileOpen(false)}>

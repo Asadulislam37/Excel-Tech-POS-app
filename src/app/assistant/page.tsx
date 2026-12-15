@@ -1,6 +1,5 @@
 import AgentChat from "@/components/AgentChat";
 
-export const metadata = { title: "AI Assistant · Excel Tech POS" };
 
 // Owner-facing business assistant. Sits inside the admin Shell; the /api/assistant
 // route enforces admin/manager access.

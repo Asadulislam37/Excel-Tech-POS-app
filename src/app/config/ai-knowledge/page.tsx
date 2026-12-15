@@ -8,11 +8,11 @@ const PLACEHOLDER = `Write anything you want the AI to know — in Bangla, Engli
 
 DELIVERY: Inside Dhaka 80 taka, outside Dhaka 120 taka. Delivery takes 1–3 days via Steadfast courier. Cash on delivery available.
 
-PAYMENT: bKash / Nagad: 01829789998 (personal). Or cash on delivery.
+PAYMENT: bKash / Nagad: 01XXXXXXXXX (personal). Or cash on delivery.
 
 WARRANTY: All official phones have official warranty. Accessories 7-day replacement if defective.
 
-SHOP: Excel Tech, Shyamoli Square Shopping Mall, Dhaka. Open 10am–9pm, closed Friday morning.
+SHOP: Your shop name and address. Open 10am–9pm, closed Friday morning.
 
 EMI: EMI available in-store for phones above 20000 taka.
 

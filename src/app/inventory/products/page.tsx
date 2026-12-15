@@ -5,6 +5,8 @@ import { taka } from "@/lib/format";
 import { fileToThumbnail } from "@/lib/image";
 import { exportPdf } from "@/lib/export";
 import { FileSpreadsheet, ImageIcon, MoreHorizontal, Pencil, Plus, Printer, ScanBarcode, Upload, X } from "lucide-react";
+import { useShopProfile } from "@/components/ShopProfileProvider";
+import { escapeHtml } from "@/lib/shop-profile";
 
 type Named = { id: string; name: string };
 type Config = { brands: Named[]; categories: Named[]; colors: Named[]; sizes: Named[]; units: Named[]; warranties: Named[] };
@@ -30,8 +32,6 @@ type BarcodeJob = {
   p: Product; v: Variant; qty: number; type: "a4" | "single";
   storeName: boolean; productName: boolean; code: boolean; price: boolean;
 };
-
-const STORE_NAME = "Excel Tech";
 
 // ── Code 39 barcode (SVG) ────────────────────────────────────────────────────
 const C39: Record<string, string> = {
@@ -117,6 +117,7 @@ function rowsFromCsv(text: string) {
 }
 
 export default function ProductsPage() {
+  const shop = useShopProfile();
   const [tab, setTab] = useState<"active" | "inactive">("active");
   const [q, setQ] = useState("");
   const [fCat, setFCat] = useState("");
@@ -331,7 +332,7 @@ export default function ProductsPage() {
     const { p, v, qty, type, storeName, productName, code, price } = barcode;
     const label = `
       <div class="label">
-        ${storeName ? `<div class="store">${STORE_NAME}</div>` : ""}
+        ${storeName ? `<div class="store">${escapeHtml(shop.name)}</div>` : ""}
         ${productName ? `<div class="pname">${p.name}</div>` : ""}
         ${code39Svg(v.sku)}
         ${code ? `<div class="code">${v.sku}</div>` : ""}

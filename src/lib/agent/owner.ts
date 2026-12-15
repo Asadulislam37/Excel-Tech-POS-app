@@ -3,8 +3,10 @@
 import { OWNER_MODEL } from "@/lib/agent/gemini";
 import { ownerTools } from "@/lib/agent/tools";
 import { runAgent, type ChatTurn } from "@/lib/agent/run";
+import { getShopProfile } from "@/lib/settings";
+import { shopName } from "@/lib/shop-profile";
 
-const SYSTEM = `You are the business assistant for the owner of **Excel Tech**, a mobile phone and accessories shop in Dhaka, Bangladesh. You are talking to the owner/manager inside their POS admin app.
+const systemPrompt = (shop: string) => `You are the business assistant for the owner of **${shop}**, a mobile phone and accessories shop in Dhaka, Bangladesh. You are talking to the owner/manager inside their POS admin app.
 
 WHAT YOU CAN DO:
 - Report sales, profit, dues (business_summary), what needs restocking (low_stock), what isn't selling (dead_stock), and best sellers (top_products).
@@ -22,10 +24,11 @@ HARD RULES:
 
 STYLE: Concise and practical, like a sharp shop manager. No fluff.`;
 
-export function runOwnerAgent(history: ChatTurn[]) {
+export async function runOwnerAgent(history: ChatTurn[]) {
+  const shop = shopName(await getShopProfile());
   return runAgent({
     model: OWNER_MODEL,
-    systemInstruction: SYSTEM,
+    systemInstruction: systemPrompt(shop),
     tools: ownerTools,
     history,
   });

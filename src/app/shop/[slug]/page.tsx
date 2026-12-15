@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { taka } from "@/lib/format";
 import { addToCart } from "@/lib/cart";
+import { useShopProfile } from "@/components/ShopProfileProvider";
 import { ShieldCheck, ShoppingBag, Check } from "lucide-react";
 
 type Variant = {
@@ -18,6 +19,7 @@ type Product = {
 };
 
 export default function ProductPage() {
+  const { profile } = useShopProfile();
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
   const [p, setP] = useState<Product | null>(null);
@@ -98,7 +100,7 @@ export default function ProductPage() {
         )}
         {p.description && <p className="mt-5 text-[14px] leading-relaxed text-body">{p.description}</p>}
         <div className="mt-5 rounded-lg bg-card p-4 text-[13px] text-muted">
-          Cash on delivery available · Inside Dhaka {taka(delivery.insideDhaka)}, outside {taka(delivery.outsideDhaka)} · Visit our shop at Shyamoli Square for EMI purchase
+          Cash on delivery available · Inside Dhaka {taka(delivery.insideDhaka)}, outside {taka(delivery.outsideDhaka)}{(profile.tagline || profile.address) && ` · Visit our shop at ${profile.tagline || profile.address}`}
         </div>
       </div>
     </div>

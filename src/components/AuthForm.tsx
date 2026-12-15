@@ -3,9 +3,12 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Eye, EyeOff, Loader2, Store } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+import ShopLogo from "@/components/ShopLogo";
+import { useShopProfile } from "@/components/ShopProfileProvider";
 
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
+  const shop = useShopProfile();
   const router = useRouter();
   const params = useSearchParams();
   const [name, setName] = useState("");
@@ -37,12 +40,10 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
     <div className="flex min-h-screen items-center justify-center bg-paper p-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-2">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal">
-            <Store size={24} className="text-white" />
-          </div>
+          <ShopLogo large />
           <div className="text-center">
-            <div className="text-lg font-bold">Excel Tech POS</div>
-            <div className="text-[12px] text-muted">Shyamoli Square, Dhaka</div>
+            <div className="text-lg font-bold">{shop.name} POS</div>
+            <div className="text-[12px] text-muted">{shop.profile.tagline}</div>
           </div>
         </div>
 
