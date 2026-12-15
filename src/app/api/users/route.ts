@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { currentUser } from "@/lib/auth";
 import { hashPassword } from "@/lib/password";
+import { reserveEmail, releaseEmail } from "@/lib/platform/registry";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,8 @@ export async function GET() {
 
 // POST — create a staff account (admin only)
 export async function POST(req: NextRequest) {
-  if (!(await requireAdmin())) return NextResponse.json({ error: "Admins only." }, { status: 403 });
+  const me = await requireAdmin();
+  if (!me) return NextResponse.json({ error: "Admins only." }, { status: 403 });
   const { name, email, password, role = "SALESMAN" } = await req.json();
   const cleanName = String(name ?? "").trim();
   const cleanEmail = String(email ?? "").trim().toLowerCase();
@@ -36,14 +38,20 @@ export async function POST(req: NextRequest) {
   if (String(password ?? "").length < 6) return NextResponse.json({ error: "Password must be at least 6 characters." }, { status: 400 });
   if (!ROLES.includes(role)) return NextResponse.json({ error: "Invalid role." }, { status: 400 });
 
-  if (await prisma.user.findUnique({ where: { email: cleanEmail } }))
+  // Email addresses are unique across the whole platform (one email = one shop), so claim it first.
+  if (!(await reserveEmail(cleanEmail, me.tid ?? ""))) 
     return NextResponse.json({ error: "An account with this email already exists." }, { status: 400 });
 
-  const user = await prisma.user.create({
-    data: { name: cleanName, email: cleanEmail, passwordHash: await hashPassword(password), role },
-    select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true },
-  });
-  return NextResponse.json(user, { status: 201 });
+  try {
+    const user = await prisma.user.create({
+      data: { name: cleanName, email: cleanEmail, passwordHash: await hashPassword(password), role },
+      select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true },
+    });
+    return NextResponse.json(user, { status: 201 });
+  } catch (e) {
+    await releaseEmail(cleanEmail, me.tid ?? "");
+    throw e;
+  }
 }
 
 // PATCH — update role / active state / reset password (admin only)
@@ -88,7 +96,9 @@ export async function DELETE(req: NextRequest) {
   if (id === me.uid) return NextResponse.json({ error: "You can't delete your own account." }, { status: 400 });
 
   try {
+    const gone = await prisma.user.findUnique({ where: { id }, select: { email: true } });
     await prisma.user.delete({ where: { id } });
+    if (gone && me.tid) await releaseEmail(gone.email, me.tid);
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json(

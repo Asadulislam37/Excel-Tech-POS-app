@@ -42,7 +42,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const shop = useShopProfile();
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [user, setUser] = useState<{ name: string; role: string } | null>(null);
+  const [user, setUser] = useState<{ name: string; role: string; support?: string | null } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   // Today's date is time/timezone dependent — rendering it during SSR (UTC on the
@@ -54,16 +54,25 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     setTodayStr(new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
   }, []);
 
-  const bare = pathname.startsWith("/shop") || ["/login", "/signup", "/forgot-password", "/reset-password"].includes(pathname);
+  const bare = pathname.startsWith("/shop") || pathname.startsWith("/store") || pathname.startsWith("/platform") || ["/login", "/signup", "/forgot-password", "/reset-password"].includes(pathname);
 
   useEffect(() => {
     if (bare) return;
-    fetch("/api/auth/me").then(async (r) => { if (r.ok) setUser((await r.json()).user); });
+    fetch("/api/auth/me").then(async (r) => {
+      if (r.ok) setUser((await r.json()).user);
+      else if (r.status === 401) router.replace("/login"); // signed out, or the shop was paused
+    });
   }, [bare, pathname]);
 
   const logout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     router.replace("/login");
+    router.refresh();
+  };
+  // Platform staff visiting a shop to help it: leave and go back to the platform panel.
+  const exitSupport = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.replace("/platform");
     router.refresh();
   };
 
@@ -232,6 +241,12 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </header>
+        {user?.support && (
+          <div className="flex flex-wrap items-center gap-3 bg-amber-100 px-4 py-2 text-[13px] font-semibold text-amber-900">
+            Support mode: you are helping {shop.name} as {user.support}. This visit is recorded.
+            <button className="ml-auto rounded-md border border-amber-700 px-3 py-1 text-[12px] font-bold hover:bg-amber-200" onClick={exitSupport}>Exit support</button>
+          </div>
+        )}
         <main className="flex-1 p-4 lg:p-6">{children}</main>
       </div>
     </div>

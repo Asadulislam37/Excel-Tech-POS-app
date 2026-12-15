@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { applyCourierStatus } from "@/lib/courier";
+import { publicShop } from "@/lib/platform/public";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 //   https://exceltechpos.netlify.app/api/webhook/steadfast
 // It updates the matching invoice's courier status. Public (no session) by design;
 // it matches on the consignment id / tracking code / invoice we already stored.
-export async function POST(req: NextRequest) {
+async function postHandler(req: NextRequest) {
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { /* some webhooks send form data */ }
 
@@ -35,6 +36,10 @@ export async function POST(req: NextRequest) {
 }
 
 // Some providers verify the endpoint with a GET first.
-export async function GET() {
+async function getHandler() {
   return NextResponse.json({ ok: true });
 }
+
+export const POST = publicShop(postHandler);
+
+export const GET = publicShop(getHandler);

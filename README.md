@@ -45,7 +45,9 @@ npx tsx prisma/seed-starter.ts        # default outlet and units
 npm run dev                           # http://localhost:3000
 ```
 
-The first account created at `/signup` becomes the admin; after that sign-up closes.
+The first sign-up at `/signup` creates the first shop and its owner (who also becomes the platform owner); after that sign-up stays closed until the platform owner opens it. Tables are created automatically for every shop, so `db push` and the seeds are only needed for the older single-shop setup.
+
+Running one POS for many shops (each with its own private database, a support team, free for them): see [PLATFORM-GUIDE.md](PLATFORM-GUIDE.md).
 Do not run `npm run db:seed` on a real shop: it adds demo products.
 
 ## Licence

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { listPublicCatalog } from "@/lib/catalog";
 import { corsHeaders } from "@/lib/cors";
+import { publicShop } from "@/lib/platform/public";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ export function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: corsHeaders });
 }
 
-export async function GET(req: NextRequest) {
+async function getHandler(req: NextRequest) {
   const slug = req.nextUrl.searchParams.get("slug")?.trim() || undefined;
   const products = await listPublicCatalog(slug);
   return NextResponse.json(
@@ -19,3 +20,5 @@ export async function GET(req: NextRequest) {
     { headers: corsHeaders }
   );
 }
+
+export const GET = publicShop(getHandler);

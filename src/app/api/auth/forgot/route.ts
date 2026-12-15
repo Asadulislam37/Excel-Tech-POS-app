@@ -4,6 +4,8 @@ import { makeResetToken } from "@/lib/reset-token";
 import { mailConfigured, resetEmailHtml, sendMail } from "@/lib/email";
 import { getShopProfile } from "@/lib/settings";
 import { shopName } from "@/lib/shop-profile";
+import { findShopIdByEmail, getShopById } from "@/lib/platform/registry";
+import { runWithShop } from "@/lib/platform/tenant";
 
 export const dynamic = "force-dynamic";
 
@@ -22,18 +24,20 @@ export async function POST(req: NextRequest) {
       { status: 503 }
     );
 
-  const user = await prisma.user.findUnique({ where: { email: cleanEmail } });
+  const shopId = await findShopIdByEmail(cleanEmail);
+  const shopRow = shopId ? await getShopById(shopId) : null;
+  const user = shopRow ? await runWithShop(shopRow, () => prisma.user.findUnique({ where: { email: cleanEmail } })) : null;
 
   // Only real accounts get a link, but the response never reveals which
   // emails exist — always the same success message.
-  if (user && user.isActive) {
+  if (shopRow && shopRow.status === "ACTIVE" && user && user.isActive) {
     const token = makeResetToken(user.id, user.passwordHash);
     const base = req.nextUrl.origin;
-    const link = `${base}/reset-password?token=${encodeURIComponent(token)}`;
+    const link = `${base}/reset-password?token=${encodeURIComponent(token)}&s=${encodeURIComponent(shopRow.id)}`;
 
     if (canMail) {
       try {
-        const shop = shopName(await getShopProfile());
+        const shop = shopName(await runWithShop(shopRow, () => getShopProfile()));
         await sendMail({ shop, to: user.email, subject: `Reset your ${shop} POS password`, html: resetEmailHtml(shop, user.name, link) });
       } catch (e) {
         console.error("Password reset email failed:", e);

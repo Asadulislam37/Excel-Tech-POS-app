@@ -4,6 +4,8 @@ import { businessSummary } from "@/lib/business-summary";
 import { sendMail, mailConfigured } from "@/lib/email";
 import { getShopProfile } from "@/lib/settings";
 import { shopName } from "@/lib/shop-profile";
+import { getDefaultShop } from "@/lib/platform/registry";
+import { runWithShop } from "@/lib/platform/tenant";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -11,6 +13,12 @@ export const maxDuration = 30;
 // Secret-protected (triggered by the Netlify scheduled function, not a user).
 // Public in middleware via the /api/cron prefix; the key is the real gate.
 async function run(req: NextRequest) {
+  const shopRow = await getDefaultShop(); // the daily email is for the original shop of this install
+  if (!shopRow) return NextResponse.json({ ok: false, error: "No shop yet." });
+  return runWithShop(shopRow, () => runForShop(req));
+}
+
+async function runForShop(req: NextRequest) {
   const key = req.nextUrl.searchParams.get("key");
   if (!process.env.REPORTS_SECRET || key !== process.env.REPORTS_SECRET)
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });

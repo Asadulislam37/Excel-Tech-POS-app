@@ -51,6 +51,8 @@ database address into any file you push to GitHub.
 
 ## Part 3. Create the tables (one time, on a computer)
 
+> **Newer versions do this by themselves.** Each shop's tables are created automatically when the shop is created (see `PLATFORM-GUIDE.md`). You can skip the `db push` and `seed` steps below and go straight to Part 4; you only need `DATABASE_URL` and `AUTH_SECRET`.
+
 Install **Node.js 22** (nodejs.org) and **Git** (git-scm.com) if you do not have them.
 
 Open a terminal and run these one at a time. Use your own GitHub name instead of `YOUR-NAME`.
@@ -116,7 +118,7 @@ Whenever you add or change an environment variable in Netlify, **deploy again** 
 1. Open `https://your-name.netlify.app/signup`.
 2. Sign up with your name, email and a strong password.
 
-**The very first account becomes the ADMIN (owner).** After that, sign-up closes for everyone.
+**The very first sign-up creates the first shop, and its owner also becomes the platform owner.** After that, sign-up closes for everyone, until the platform owner opens it in the Platform panel (`/platform`).
 So do this **immediately**, before you share the address with anyone.
 
 ---

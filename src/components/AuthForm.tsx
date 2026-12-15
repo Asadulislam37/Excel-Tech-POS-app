@@ -4,13 +4,13 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
-import ShopLogo from "@/components/ShopLogo";
-import { useShopProfile } from "@/components/ShopProfileProvider";
+import AuthBrand, { useAuthInfo } from "@/components/AuthBrand";
 
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
-  const shop = useShopProfile();
+  const info = useAuthInfo();
   const router = useRouter();
   const params = useSearchParams();
+  const [shopName, setShopName] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,7 +26,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
     try {
       const res = await fetch(`/api/auth/${mode}`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(isLogin ? { email, password } : { name, email, password }),
+        body: JSON.stringify(isLogin ? { email, password } : { shopName, name, email, password }),
       });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error);
@@ -39,25 +39,31 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-paper p-4">
       <div className="w-full max-w-sm">
-        <div className="mb-6 flex flex-col items-center gap-2">
-          <ShopLogo large />
-          <div className="text-center">
-            <div className="text-lg font-bold">{shop.name} POS</div>
-            <div className="text-[12px] text-muted">{shop.profile.tagline}</div>
-          </div>
-        </div>
+        <AuthBrand info={info} />
 
+        {!isLogin && info.loaded && !info.signupOpen ? (
+          <div className="card p-6 text-center">
+            <h1 className="text-lg font-bold">Sign-up is closed</h1>
+            <p className="mt-1 text-[13px] text-muted">New shops can&apos;t register right now. Ask the platform owner for an invitation.</p>
+            <Link href="/login" className="btn btn-ghost mt-5 w-full">Back to sign in</Link>
+          </div>
+        ) : (
         <div className="card p-6">
-          <h1 className="text-lg font-bold">{isLogin ? "Sign in" : "Create your account"}</h1>
+          <h1 className="text-lg font-bold">{isLogin ? "Sign in" : "Create your shop"}</h1>
           <p className="mt-1 text-[13px] text-muted">
-            {isLogin ? "Welcome back. Enter your details to continue." : "Set up your account to start using the POS."}
+            {isLogin ? "Welcome back. Enter your details to continue." : "Free. You get your own private shop and become its owner."}
           </p>
 
           <form className="mt-4 space-y-3" onSubmit={submit}>
             {!isLogin && (
-              <label className="block text-[12px] font-semibold text-muted">Full Name
-                <input className="input mt-1" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-              </label>
+              <>
+                <label className="block text-[12px] font-semibold text-muted">Shop Name
+                  <input className="input mt-1" placeholder="Your shop's name" value={shopName} onChange={(e) => setShopName(e.target.value)} autoFocus />
+                </label>
+                <label className="block text-[12px] font-semibold text-muted">Your Name
+                  <input className="input mt-1" placeholder="Owner's name" value={name} onChange={(e) => setName(e.target.value)} />
+                </label>
+              </>
             )}
             <label className="block text-[12px] font-semibold text-muted">Email
               <input type="email" className="input mt-1" placeholder="you@example.com" value={email}
@@ -81,18 +87,19 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
             <button className="btn btn-primary w-full py-3" disabled={busy}>
               {busy && <Loader2 size={16} className="animate-spin" />}
-              {busy ? "Please wait…" : isLogin ? "Sign in" : "Create account"}
+              {busy ? (isLogin ? "Please wait…" : "Creating your shop… this can take a few seconds") : isLogin ? "Sign in" : "Create my shop"}
             </button>
           </form>
 
           <div className="mt-4 text-center text-[13px] text-muted">
             {isLogin ? (
-              <>Need an account? Ask your admin to create one.</>
+              <>{info.signupOpen ? <>New shop? <Link href="/signup" className="font-semibold text-tealdark">Create your shop</Link></> : <>Need an account? Ask your admin to create one.</>}</>
             ) : (
-              <>Already have an account? <Link href="/login" className="font-semibold text-tealdark">Sign in</Link></>
+              <>Already have a shop? <Link href="/login" className="font-semibold text-tealdark">Sign in</Link></>
             )}
           </div>
         </div>
+        )}
       </div>
     </div>
   );
