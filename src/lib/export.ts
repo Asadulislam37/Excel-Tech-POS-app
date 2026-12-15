@@ -9,12 +9,6 @@ const download = (blob: Blob, filename: string) => {
   URL.revokeObjectURL(a.href);
 };
 
-export function exportCsv(filename: string, head: string[], rows: (string | number)[][]) {
-  const esc = (c: string | number) => `"${String(c).replace(/"/g, '""')}"`;
-  const body = [head.map(esc).join(","), ...rows.map((r) => r.map(esc).join(","))].join("\n");
-  download(new Blob(["﻿" + body], { type: "text/csv;charset=utf-8" }), `${filename}.csv`);
-}
-
 // PDF: open a clean, print-ready table and let the browser "Save as PDF".
 // No dependency, works on desktop and mobile browsers.
 export function exportPdf(filename: string, head: string[], rows: (string | number)[][], title?: string) {

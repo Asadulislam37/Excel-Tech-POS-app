@@ -29,4 +29,3 @@ export async function uniqueSlug(name: string, taken: (slug: string) => Promise<
   return `${root}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export const isValidSlug = (s: string) => /^[a-z0-9][a-z0-9-]{0,39}$/.test(s) && !RESERVED.has(s);
