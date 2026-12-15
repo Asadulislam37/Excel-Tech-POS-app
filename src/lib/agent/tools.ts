@@ -1,16 +1,15 @@
 // Tool definitions (Gemini function declarations) + their server-side executors.
-// Each tool reuses the app's shared libs — it never re-implements stock/order
-// logic, so the agent obeys the exact same rules as the storefront and POS.
-import { Type, type Schema } from "@google/genai";
+// The customer agent reads products from the shop's own website and cannot take
+// orders. The owner assistant reads the POS database.
+import { Type } from "@google/genai";
 import type { AgentTool } from "@/lib/agent/run";
-import { agentSearchCatalog, agentGetVariant, agentProductsByBudget } from "@/lib/catalog";
-import { createOnlineOrder, OrderError, type CreateOnlineOrderInput } from "@/lib/online-order";
-import { getDeliveryCharges, getPreorderEnabled } from "@/lib/settings";
+import { agentSearchCatalog } from "@/lib/catalog";
+import { WEBSITE_CATEGORIES, searchWebsite, websiteProductsByBudget, getWebsiteProduct } from "@/lib/website-catalog";
 import { businessSummary, lowStock, deadStock, topProducts } from "@/lib/agent/metrics";
 import { getSourcingSettings, calculateSourcingPrice, listSourcingRequests, searchLinks } from "@/lib/sourcing";
 import { searchReport } from "@/lib/search-log";
 
-// ── Customer tools ────────────────────────────────────────────────────────────
+// ── POS catalog (owner assistant) ─────────────────────────────────────────────
 
 const searchCatalog: AgentTool = {
   declaration: {
@@ -35,154 +34,79 @@ const searchCatalog: AgentTool = {
     agentSearchCatalog(String(args.query ?? ""), { limit: Number(args.limit) || undefined }),
 };
 
-const getVariant: AgentTool = {
+// ── Customer tools (products come from the website) ───────────────────────────
+
+const CATEGORY_PARAM = {
+  type: Type.STRING,
+  enum: WEBSITE_CATEGORIES,
+  description: "Optional website category.",
+};
+
+const searchWebsiteTool: AgentTool = {
   declaration: {
-    name: "get_variant",
+    name: "search_catalog",
     description:
-      "Get the live stock and price for one specific variant by its variantId (from search_catalog). " +
-      "Call this to confirm a variant is in stock right before placing an order.",
+      "Search the shop's website for products by name, brand, or model. Returns price, availability, " +
+      "condition and product link. Always search before quoting a price or stock.",
     parameters: {
       type: Type.OBJECT,
-      properties: { variantId: { type: Type.STRING, description: "The variantId to check." } },
-      required: ["variantId"],
+      properties: {
+        query: {
+          type: Type.STRING,
+          description: "What the customer is looking for, e.g. 'Vivo X300 Pro cover' or 'iPhone 15'.",
+        },
+        category: CATEGORY_PARAM,
+        limit: { type: Type.INTEGER, description: "Max products to return (default 8)." },
+      },
+      required: ["query"],
     },
   },
-  run: async (args) => {
-    const v = await agentGetVariant(String(args.variantId ?? ""));
-    return v ?? { error: "No such variant, or it is not available online." };
+  run: async (args) =>
+    searchWebsite(String(args.query ?? ""), {
+      category: args.category ? String(args.category) : undefined,
+      limit: Number(args.limit) || undefined,
+    }),
+};
+
+const getProduct: AgentTool = {
+  declaration: {
+    name: "get_product",
+    description:
+      "Get one website product's details by its slug (from search_catalog or suggest_by_budget): colour, " +
+      "storage, condition, battery health, what is in the box, warranty, and each option's price and stock.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: { slug: { type: Type.STRING, description: "The product slug." } },
+      required: ["slug"],
+    },
   },
+  run: async (args) => (await getWebsiteProduct(String(args.slug ?? ""))) ?? { error: "No such product on the website." },
 };
 
 const suggestByBudget: AgentTool = {
   declaration: {
     name: "suggest_by_budget",
     description:
-      "Recommend in-stock products within the customer's budget (price in BDT taka). Use when a customer " +
-      "gives a budget — e.g. '10000 takar moddhe phone', 'cover under 500', 'bajet 2000'. Works for phones " +
-      "(mobiles) and accessories. Optionally narrow by category/keyword (e.g. 'phone', 'cover', 'charger', a brand).",
+      "Recommend website products within the customer's budget (price in BDT taka). Use when a customer " +
+      "gives a budget, e.g. '10000 takar moddhe phone', 'cover under 500', 'bajet 2000'.",
     parameters: {
       type: Type.OBJECT,
       properties: {
         maxPrice: { type: Type.NUMBER, description: "Maximum budget in BDT taka." },
         minPrice: { type: Type.NUMBER, description: "Optional minimum price in taka." },
-        category: { type: Type.STRING, description: "Optional keyword: 'phone', 'cover', 'charger', 'earbuds', a brand, etc." },
+        category: CATEGORY_PARAM,
+        keyword: { type: Type.STRING, description: "Optional brand or model, e.g. 'Samsung'." },
       },
       required: ["maxPrice"],
     },
   },
   run: async (args) =>
-    agentProductsByBudget({
+    websiteProductsByBudget({
       maxPrice: Number(args.maxPrice) || 0,
       minPrice: args.minPrice != null ? Number(args.minPrice) : undefined,
       category: args.category ? String(args.category) : undefined,
+      keyword: args.keyword ? String(args.keyword) : undefined,
     }),
-};
-
-const deliveryCharges: AgentTool = {
-  declaration: {
-    name: "delivery_charges",
-    description:
-      "Get the shop's delivery charges (Inside Dhaka / Outside Dhaka), in BDT taka. " +
-      "Use this when quoting a total that includes delivery.",
-    parameters: { type: Type.OBJECT, properties: {} },
-  },
-  run: async () => getDeliveryCharges(),
-};
-
-// Shared parameter schema for both ordering tools.
-const ORDER_PARAMS: Schema = {
-  type: Type.OBJECT,
-  properties: {
-    customerName: { type: Type.STRING, description: "Customer's full name." },
-    phone: { type: Type.STRING, description: "11-digit Bangladeshi phone, starts 01." },
-    address: { type: Type.STRING, description: "Full delivery address." },
-    area: {
-      type: Type.STRING,
-      enum: ["INSIDE_DHAKA", "OUTSIDE_DHAKA"],
-      description: "Delivery zone (affects delivery charge).",
-    },
-    payMethod: {
-      type: Type.STRING,
-      enum: ["COD", "BKASH", "NAGAD"],
-      description: "COD = cash on delivery. BKASH/NAGAD require a payReference.",
-    },
-    payReference: {
-      type: Type.STRING,
-      description: "bKash/Nagad transaction ID — required if payMethod is BKASH or NAGAD.",
-    },
-    note: { type: Type.STRING, description: "Optional order note." },
-    items: {
-      type: Type.ARRAY,
-      description: "The variants to order.",
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          variantId: { type: Type.STRING, description: "variantId from search_catalog." },
-          quantity: { type: Type.INTEGER, description: "How many (1–5)." },
-        },
-        required: ["variantId", "quantity"],
-      },
-    },
-  },
-  required: ["customerName", "phone", "address", "area", "payMethod", "items"],
-};
-
-const placeOrder: AgentTool = {
-  declaration: {
-    name: "place_order",
-    description:
-      "Place a Cash-on-Delivery or prepaid online order for an IN-STOCK item. Only call this after the " +
-      "customer has confirmed the exact product(s), their name, phone, full address, and area. " +
-      "Prices come from the database automatically — you do not set them. Returns an order number.",
-    parameters: ORDER_PARAMS,
-  },
-  run: async (args) => {
-    try {
-      const order = await createOnlineOrder(args as unknown as CreateOnlineOrderInput);
-      return {
-        ok: true,
-        orderNo: order.orderNo,
-        grandTotal: Number(order.grandTotal),
-        deliveryCharge: Number(order.deliveryCharge),
-        status: order.status,
-        message: `Order ${order.orderNo} placed. Total ৳${Number(order.grandTotal)} (incl. delivery).`,
-      };
-    } catch (e) {
-      if (e instanceof OrderError) return { ok: false, error: e.message };
-      throw e;
-    }
-  },
-};
-
-const placePreorder: AgentTool = {
-  declaration: {
-    name: "place_preorder",
-    description:
-      "Place a PRE-ORDER for an item that is currently OUT OF STOCK — the customer orders now and " +
-      "receives it when the shop restocks. Use only after confirming the item is out of stock, the " +
-      "customer agreed to pre-order, and you have the same details as a normal order. If pre-orders " +
-      "are turned off, this returns an error — then tell the customer politely and offer a human.",
-    parameters: ORDER_PARAMS,
-  },
-  run: async (args) => {
-    if (!(await getPreorderEnabled()))
-      return { ok: false, error: "Pre-orders are not available right now." };
-    try {
-      const order = await createOnlineOrder(args as unknown as CreateOnlineOrderInput, { preorder: true });
-      return {
-        ok: true,
-        preorder: true,
-        orderNo: order.orderNo,
-        grandTotal: Number(order.grandTotal),
-        deliveryCharge: Number(order.deliveryCharge),
-        status: order.status,
-        message: `Pre-order ${order.orderNo} placed. We'll contact you when it arrives. Total ৳${Number(order.grandTotal)} (incl. delivery).`,
-      };
-    } catch (e) {
-      if (e instanceof OrderError) return { ok: false, error: e.message };
-      throw e;
-    }
-  },
 };
 
 const requestHuman: AgentTool = {
@@ -210,12 +134,9 @@ const requestHuman: AgentTool = {
 };
 
 export const customerTools: AgentTool[] = [
-  searchCatalog,
+  searchWebsiteTool,
   suggestByBudget,
-  getVariant,
-  deliveryCharges,
-  placeOrder,
-  placePreorder,
+  getProduct,
   requestHuman,
 ];
 
