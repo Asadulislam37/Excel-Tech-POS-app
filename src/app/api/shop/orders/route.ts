@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { currentUser } from "@/lib/auth";
 import { createOnlineOrder, OrderError, type CreateOnlineOrderInput } from "@/lib/online-order";
-import { currentUser } from "@/lib/auth";
 import { publicShop } from "@/lib/platform/public";
 
 export const dynamic = "force-dynamic";

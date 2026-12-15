@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { currentUser } from "@/lib/auth";
 import { Prisma } from "@/generated/prisma/client";
-import { currentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
