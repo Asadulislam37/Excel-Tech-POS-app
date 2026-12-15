@@ -10,7 +10,6 @@ export const isGroup = (n: NavNode): n is NavGroup => (n as NavGroup).children !
 
 export const NAV: NavItem[] = [
   { label: "Dashboard", href: "/", icon: "LayoutDashboard", built: true },
-  { label: "AI Assistant", href: "/assistant", icon: "Bot", built: true },
   { label: "Serial Number Track", href: "/serials/track", icon: "ScanBarcode", built: true },
   {
     label: "Inventory", icon: "Boxes",
@@ -156,7 +155,6 @@ export const NAV: NavItem[] = [
       { label: "Unit", href: "/config/unit", built: true },
       { label: "Warranty", href: "/config/warranty", built: true },
       { label: "Delivery Charge", href: "/config/delivery", built: true },
-      { label: "AI & Sourcing", href: "/config/ai", built: true },
       { label: "User Management", href: "/config/users", built: true },
     ],
   },

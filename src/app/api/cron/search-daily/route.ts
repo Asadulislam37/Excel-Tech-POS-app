@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { searchReport, searchReportEmailHtml } from "@/lib/search-log";
-import { businessSummary } from "@/lib/agent/metrics";
+import { businessSummary } from "@/lib/business-summary";
 import { sendMail, mailConfigured } from "@/lib/email";
 import { getShopProfile } from "@/lib/settings";
 import { shopName } from "@/lib/shop-profile";

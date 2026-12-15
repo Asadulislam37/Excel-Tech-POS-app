@@ -25,7 +25,7 @@ Originally scaffolded as "PulsePOS," renamed to **Excel Tech POS**.
 Roughly **55+ screens built and deployed.** They were verified on the old database. After the move,
 signup, login, main reads, product create, stock entry, a sale, a rolled-back bad sale and the trial
 balance passed on a temporary Neon branch; on the live site only page loads, the public product lists
-and a rejected login were checked. Email, Steadfast and Gemini are **not re-tested**. The customer chat bot has been removed (it is built separately).
+and a rejected login were checked. Email and Steadfast are **not re-tested**. The customer chat bot and the AI Assistant have been removed (the owner builds them separately).
 
 - **Auth:** email login/signup/forgot-password/reset-password. First signup = ADMIN. Only the owner's
   admin account exists; add staff again at **/config/users**. The reset link is only ever emailed (never
@@ -69,7 +69,7 @@ Warranty Claim, Rewards (Setup/Level/History), Role Management, Reports→Day Bo
 - **Manual deploys** via `netlify deploy --build --prod` — NOT auto-linked to GitHub.
 - **All secrets in Netlify env vars + local `.env`** (gitignored), never in the repo (**it is public**).
   Netlify has: `DATABASE_URL`, `AUTH_SECRET`, `SMTP_HOST/PORT/USER/PASS`, `STEADFAST_API_KEY`,
-  `STEADFAST_SECRET_KEY` and the AI names in `AI-AGENT-HANDOFF.md`.
+  `STEADFAST_SECRET_KEY`.
 - **Database settings:** `DATABASE_URL` = Neon **pooled** address (app). `DATABASE_URL_UNPOOLED` =
   direct address (Prisma CLI, local `.env` only). Only Netlify's **production** `DATABASE_URL` is Neon;
   deploy-preview/branch-deploy values and the leftover `DIRECT_URL` still point at dead Supabase, so

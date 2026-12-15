@@ -1,21 +1,10 @@
 // Shared catalog + stock reads. ONE implementation of the stock formula so the
-// storefront (`/api/shop/products`), the checkout, and the AI agent all agree.
+// storefront (`/api/shop/products`) and the checkout agree.
 //
 // Stock rule (matches the rest of the app):
 //   SERIALIZED products (phones/IMEI) → count of SerialUnit rows IN_STOCK.
 //   STANDARD products (accessories)   → sum of StockLevel.quantity across outlets.
 import { prisma } from "@/lib/prisma";
-import { getShopProfile } from "@/lib/settings";
-
-// Public storefront base for shareable product links (set STOREFRONT_URL to your
-// domain, e.g. https://exceltech.com.bd, once it serves the shop).
-// Order: STOREFRONT_URL, the shop profile's web address, then this Netlify site.
-async function storefrontBase() {
-  const own = process.env.STOREFRONT_URL || (await getShopProfile()).website;
-  const netlify = process.env.SITE_NAME ? `https://${process.env.SITE_NAME}.netlify.app` : process.env.URL;
-  return (own || netlify || "").replace(/\/$/, "");
-}
-export const productUrl = (base: string, slug: string) => `${base}/shop/${slug}`;
 
 // Include used everywhere we need to compute a published variant's stock.
 export const PUBLISHED_VARIANT_INCLUDE = {
@@ -177,83 +166,5 @@ export async function publicStockBySku(skus?: string[]): Promise<Record<string, 
   const map: Record<string, number> = {};
   for (const v of variants) map[v.sku] = variantStock(v.product.type, v);
   return map;
-}
-
-// ── Agent-facing reads (compact, JSON-friendly shapes for the LLM) ─────────────
-
-export type AgentVariant = {
-  variantId: string;
-  sku: string;
-  label: string; // "Black · 8/256" style, or "" when no color/size
-  price: number; // online price if set, else retail sale price (taka, whole units)
-  mrp: number | null;
-  stock: number;
-  inStock: boolean;
-};
-
-export type AgentProduct = {
-  name: string;
-  slug: string;
-  url: string; // shareable storefront link
-  brand: string | null;
-  type: "SERIALIZED" | "STANDARD";
-  description: string | null;
-  variants: AgentVariant[];
-};
-
-/**
- * Search the PUBLISHED catalog for the agent. Returns compact product/variant
- * shapes with live stock and price — never raw Prisma objects (Decimals, etc.).
- */
-export async function agentSearchCatalog(
-  query: string,
-  opts: { limit?: number } = {}
-): Promise<AgentProduct[]> {
-  const q = query.trim();
-  const products = await prisma.product.findMany({
-    where: {
-      isPublished: true,
-      isActive: true,
-      ...(q
-        ? {
-            OR: [
-              { name: { contains: q, mode: "insensitive" } },
-              { description: { contains: q, mode: "insensitive" } },
-              { brand: { name: { contains: q, mode: "insensitive" } } },
-              { category: { name: { contains: q, mode: "insensitive" } } },
-              { variants: { some: { sku: { contains: q, mode: "insensitive" } } } },
-            ],
-          }
-        : {}),
-    },
-    include: {
-      brand: true,
-      variants: { where: { isActive: true }, include: PUBLISHED_VARIANT_INCLUDE },
-    },
-    orderBy: { createdAt: "desc" },
-    take: Math.min(Math.max(opts.limit ?? 8, 1), 20),
-  });
-
-  const base = await storefrontBase();
-  return products.map((p) => ({
-    name: p.name,
-    slug: p.slug,
-    url: productUrl(base, p.slug),
-    brand: p.brand?.name ?? null,
-    type: p.type as "SERIALIZED" | "STANDARD",
-    description: p.description,
-    variants: p.variants.map((v) => {
-      const stock = variantStock(p.type, v);
-      return {
-        variantId: v.id,
-        sku: v.sku,
-        label: [v.color?.name, v.size?.name].filter(Boolean).join(" · "),
-        price: Number(v.onlinePrice ?? v.salePrice),
-        mrp: v.mrp != null ? Number(v.mrp) : null,
-        stock,
-        inStock: stock > 0,
-      };
-    }),
-  }));
 }
 
