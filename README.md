@@ -48,6 +48,11 @@ npm run dev                           # http://localhost:3000
 The first account created at `/signup` becomes the admin; after that sign-up closes.
 Do not run `npm run db:seed` on a real shop: it adds demo products.
 
+## Licence
+
+Free for everyone under the [MIT License](LICENSE): use it, change it and share it, for your own shop or any other.
+It comes with no warranty, so test it with your own data before you rely on it.
+
 ## Roadmap
 
 | Phase | Modules |

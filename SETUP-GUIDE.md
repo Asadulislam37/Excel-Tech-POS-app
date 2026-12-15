@@ -194,6 +194,7 @@ Netlify rebuilds your site by itself. If a release says it changes the database 
 - Made for **Bangladesh**: Taka (BDT), bKash/Nagad/Rocket, Steadfast courier, "inside / outside Dhaka" delivery, and the daily report uses Dhaka time.
 - Not finished yet (they show a "coming soon" page): SMS, Warranty Claim, Rewards, Role Management, Day Book. Customer document photo upload is not built.
 - It does not include any AI or chat bot.
+- It is **free for everyone** under the MIT License (see `LICENSE`). There is no fee and no warranty.
 - You pay your own hosting. You own your own data.
 
 ---
