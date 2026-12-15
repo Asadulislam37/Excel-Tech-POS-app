@@ -160,13 +160,13 @@ Without email, staff cannot reset a forgotten password by themselves. Add these 
 
 ### Daily report email
 Every day at 9:00 AM Dhaka time the POS can email you yesterday's website search demand and today's sales.
-Add `REPORTS_SECRET` (a long random text, made the same way as `AUTH_SECRET`) and `REPORT_EMAIL`
-(where to send it). Email settings above are also needed.
+Add `REPORTS_SECRET` (a long random text, made the same way as `AUTH_SECRET`). Email settings above are also needed.
+Then, in the POS, open **Configuration > Courier & Report**, tick **Send me the daily report** and enter the email address. (`REPORT_EMAIL` still works for the original shop.)
 
 ### Steadfast courier
-Add `STEADFAST_API_KEY` and `STEADFAST_SECRET_KEY` from your Steadfast portal. In the Steadfast
-portal, set the webhook address to `https://your-name.netlify.app/api/webhook/steadfast`.
-Then you can create and track parcels from **Sold History**.
+Open **Configuration > Courier & Report** in the POS and enter the API key and secret key from your Steadfast portal. They are checked and stored encrypted for your shop only.
+The page also shows the webhook address to put in the Steadfast portal. Then you can create and track parcels from **Sold History**.
+(The old `STEADFAST_API_KEY` / `STEADFAST_SECRET_KEY` variables still work for the original shop.)
 
 ### Your own website
 If you have a separate website, it can read your products and live stock from your POS. See

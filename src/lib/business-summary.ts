@@ -48,10 +48,11 @@ async function salesInRange(gte: Date, lt?: Date) {
 
 /** Today + this-month sales snapshot. */
 export async function businessSummary() {
-  const [today, month] = await Promise.all([
+  const [today, yesterday, month] = await Promise.all([
     salesInRange(dhakaDayStart(0), dhakaDayStart(-1)),
+    salesInRange(dhakaDayStart(1), dhakaDayStart(0)),
     salesInRange(dhakaMonthStart()),
   ]);
-  return { currency: "BDT", today, thisMonth: month };
+  return { currency: "BDT", today, yesterday, thisMonth: month };
 }
 

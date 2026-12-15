@@ -24,6 +24,8 @@ Open `/platform` (separate sign-in from the shops).
 ## Good to know
 
 - You pay the Neon and Netlify bills for all shops, and you are responsible for their data and uptime. Back up regularly.
-- Courier (Steadfast) and the daily report email still use the settings of the original shop only.
+- **Courier (Steadfast):** each shop adds its own keys in **Configuration > Courier & Report**. The keys are checked with Steadfast, then stored encrypted in that shop's own database. A shop with no keys cannot send parcels. The original shop can keep using the server's `STEADFAST_*` variables. For automatic delivery updates, the shop puts the webhook address shown on that page into its Steadfast portal.
+- **Daily report:** each shop turns it on and chooses where it goes in the same page. Mails are sent through the one mail account you set up (`SMTP_*`), so shops need no email setup. The original shop keeps using `REPORT_EMAIL` until it saves its own address. The daily run needs `REPORTS_SECRET`.
+- Report times and "today" use Dhaka time for every shop.
 - If you change `prisma/schema.prisma`, run `npm run platform:schema` so new shops get the new tables. Existing shops are not changed automatically.
 - Do not put secrets in this repository (it is public). Keep them in your host's settings.

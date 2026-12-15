@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 // GET /api/steadfast?balance=1  → courier account balance
 // GET /api/steadfast?saleId=... → refresh + return that sale's delivery status
 export async function GET(req: NextRequest) {
-  if (!isConfigured()) return NextResponse.json({ error: "Steadfast keys not configured." }, { status: 400 });
+  if (!(await isConfigured())) return NextResponse.json({ error: "Courier is not set up yet. Add your Steadfast keys in Configuration > Courier." }, { status: 400 });
   const p = req.nextUrl.searchParams;
 
   if (p.get("balance")) {
@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
 
 // POST /api/steadfast  { saleId, note? } → create a Steadfast parcel for the invoice
 export async function POST(req: NextRequest) {
-  if (!isConfigured()) return NextResponse.json({ error: "Steadfast keys not configured." }, { status: 400 });
+  if (!(await isConfigured())) return NextResponse.json({ error: "Courier is not set up yet. Add your Steadfast keys in Configuration > Courier." }, { status: 400 });
   const { saleId, note, deliveryCharge = 0 } = await req.json();
 
   const sale = await prisma.sale.findUnique({

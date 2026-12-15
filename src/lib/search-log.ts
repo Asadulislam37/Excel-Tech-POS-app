@@ -63,7 +63,8 @@ export type SearchReport = {
 /** Build the daily demand email (search report + optional today's-sales line). */
 export function searchReportEmailHtml(shop: string, 
   report: SearchReport,
-  today?: { orders: number; revenue: number; currency: string }
+  today?: { orders: number; revenue: number; currency: string },
+  yesterday?: { orders: number; revenue: number }
 ): string {
   const row = (a: string, b: string | number) =>
     `<tr><td style="padding:6px 10px;border-top:1px solid #e3e8ee">${a}</td><td style="padding:6px 10px;border-top:1px solid #e3e8ee;text-align:right;font-weight:600">${b}</td></tr>`;
@@ -74,13 +75,14 @@ export function searchReportEmailHtml(shop: string,
     ? report.unmetDemand.map((u) => row(u.query, u.times)).join("")
     : `<tr><td colspan="2" style="padding:10px;color:#67737f">Nothing — every search found a result. 🎉</td></tr>`;
   const dateStr = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const salesLine = today
-    ? `<p style="margin:0 0 4px"><b>Today so far:</b> ${today.orders} order(s), ${today.currency === "BDT" ? "৳" : ""}${today.revenue.toLocaleString()} revenue.</p>`
-    : "";
+  const money = (n: number) => `${today?.currency === "BDT" ? "৳" : ""}${n.toLocaleString()}`;
+  const salesLine =
+    (yesterday ? `<p style="margin:0 0 4px"><b>Yesterday:</b> ${yesterday.orders} sale(s), ${money(yesterday.revenue)}.</p>` : "") +
+    (today ? `<p style="margin:0 0 4px"><b>Today so far:</b> ${today.orders} sale(s), ${money(today.revenue)}.</p>` : "");
 
   return `<div style="font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:auto;color:#1b2430">
     <div style="background:#026a40;color:#fff;padding:18px 24px;border-radius:10px 10px 0 0">
-      <h2 style="margin:0;font-size:18px">${escapeHtml(shop)} — Daily Demand</h2>
+      <h2 style="margin:0;font-size:18px">${escapeHtml(shop)} — Daily Report</h2>
       <div style="font-size:12px;opacity:.85">${dateStr}</div>
     </div>
     <div style="border:1px solid #e3e8ee;border-top:none;padding:20px 24px;border-radius:0 0 10px 10px">
