@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { currentUser } from "@/lib/auth";
 import { Prisma } from "@/generated/prisma/client";
 
 export const dynamic = "force-dynamic";
 
 // PATCH /api/shop/orders/:id  { action: "CONFIRM" | "DELIVER" | "CANCEL" }
 export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  // Confirming, delivering or cancelling an order changes stock and money: signed-in staff only.
+  if (!(await currentUser())) return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   const { id } = await ctx.params;
   const { action } = await req.json();
 

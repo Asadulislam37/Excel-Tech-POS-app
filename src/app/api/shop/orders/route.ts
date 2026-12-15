@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { currentUser } from "@/lib/auth";
 import { createOnlineOrder, OrderError, type CreateOnlineOrderInput } from "@/lib/online-order";
 
 export const dynamic = "force-dynamic";
 
 // GET — admin: list online orders
 export async function GET() {
+  // Customer names, phones and addresses: signed-in staff only.
+  if (!(await currentUser())) return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   const orders = await prisma.onlineOrder.findMany({
     include: { items: true },
     orderBy: { createdAt: "desc" },
