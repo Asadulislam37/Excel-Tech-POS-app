@@ -8,6 +8,6 @@ export default defineConfig({
   },
   // Used by prisma db push / migrate — direct (non-pooled) connection preferred
   datasource: {
-    url: process.env.DIRECT_URL ?? process.env.DATABASE_URL ?? "",
+    url: process.env.DATABASE_URL_UNPOOLED ?? process.env.DIRECT_URL ?? process.env.DATABASE_URL ?? "",
   },
 });
